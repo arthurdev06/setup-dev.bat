@@ -37,3 +37,36 @@ O log fica salvo em `%USERPROFILE%\setup-dev-log.txt`.
 - VS Code: tema, ícones, fonte e formatar ao salvar (só se ainda não houver configurações).
 - Git: nome, e-mail, branch padrão `main`.
 - Adiciona `%USERPROFILE%\.local\bin` ao PATH (Claude Code e ferramentas do uv).
+
+---
+
+# limpar-cache.bat
+
+Limpeza completa de temporários e caches no Windows 10/11, só com ferramentas do próprio Windows.
+
+## Como usar
+
+1. Dê **duplo clique** e clique **Sim** no pedido de administrador. Este precisa de admin, ao contrário do `setup-dev.bat`.
+2. Responda às perguntas do começo (Enter usa o padrão) e deixe rodar.
+3. Reinicie o PC no final.
+
+O log fica salvo em `%USERPROFILE%\limpeza-log.txt`.
+
+## O que limpa
+
+| Etapa | O quê |
+| --- | --- |
+| Temporários | Temp do usuário e do Windows, dumps de apps, caches de shaders (DirectX, NVIDIA, AMD), relatórios de erro |
+| Windows Update | Instaladores já usados (`SoftwareDistribution\Download`) e cache da Otimização de Entrega |
+| Navegadores *(pergunta)* | Só o cache de Chrome, Edge, Brave e Firefox. Senhas, cookies, histórico e favoritos ficam |
+| Limpeza de Disco | `cleanmgr` em modo automático: miniaturas, logs, dumps, arquivos de setup |
+| Componentes | `DISM /StartComponentCleanup`: versões antigas de atualizações (mantém a opção de desinstalar) |
+| Extras | Cache de DNS; Lixeira *(pergunta, padrão Não)*; caches de npm/pnpm/uv/pip *(pergunta, padrão Não)*; `Windows.old` *(pergunta, padrão Não)* |
+| Disco *(pergunta)* | `defrag /O`: TRIM no SSD, desfragmentação no HD |
+| Inicialização | Lista os programas que abrem junto com o Windows, para você desativar os que não usa |
+
+## O que ele NÃO faz (de propósito)
+
+- Não apaga a pasta Downloads nem os arquivos de "Restaurar o PC".
+- Não limpa o Prefetch: o Windows usa para abrir programas mais rápido, e apagar deixa tudo mais lento por um tempo.
+- Não mexe no registro, não usa "otimizadores" e não desativa serviços do Windows.
