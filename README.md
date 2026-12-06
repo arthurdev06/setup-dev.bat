@@ -70,3 +70,30 @@ O log fica salvo em `%USERPROFILE%\limpeza-log.txt`.
 - Não apaga a pasta Downloads nem os arquivos de "Restaurar o PC".
 - Não limpa o Prefetch: o Windows usa para abrir programas mais rápido, e apagar deixa tudo mais lento por um tempo.
 - Não mexe no registro, não usa "otimizadores" e não desativa serviços do Windows.
+
+---
+
+# baixar-skills.bat
+
+Baixa e instala no **Claude Code do PC** as skills do guia *As 50 melhores Claude Skills* (Asimov Academy), direto dos repositórios originais no GitHub.
+
+## Como usar
+
+1. Rode o `setup-dev.bat` antes, porque este precisa de Git e Node.js.
+2. Dê **duplo clique** no `baixar-skills.bat`, sem administrador.
+3. Escolha:
+   - **[1] Todas**: ~444 skills, mais GSD e PAUL.
+   - **[2] Sem as de nicho**: ~132 skills, mais GSD e PAUL. Ficam de fora Trail of Bits, Axiom (iOS), Music, Marketing e Jeff Allan.
+   - **[3] Remover**: apaga só o que o script instalou.
+4. Feche e abra o `claude`.
+
+As skills vão para `%USERPROFILE%\.claude\skills\`. Rodar de novo **atualiza** tudo. A lista do que foi instalado fica em `%USERPROFILE%\.claude\skills-baixadas-pelo-script.txt`.
+
+## Detalhes
+
+- Baixa só as pastas das skills (sparse checkout), não o repositório inteiro.
+- Se você já tiver uma skill com o mesmo nome, a sua não é sobrescrita: a nova entra com o prefixo do autor.
+- GSD (#08) e PAUL (#13) usam o instalador oficial de cada um (`npx`).
+- A #47 (Claude Art Skill) ficou de fora porque o repositório não está mais público.
+- Com centenas de skills, o Claude Code corta parte das descrições para caberem no contexto. Use `/skill-doctor` para ver quais pesam e quais você não usa.
+
