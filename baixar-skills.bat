@@ -49,10 +49,16 @@ $Fontes = @(
     @{ N='33';       Nome='Karpathy Guidelines';             Repo='multica-ai/andrej-karpathy-skills';       Inc=@('skills/karpathy-guidelines') }
     @{ N='41';       Nome='Firecrawl';                       Repo='firecrawl/cli';                           Inc=@('skills/firecrawl-agent') }
     @{ N='42';       Nome='Printing Press';                  Repo='mvanhorn/cli-printing-press';             Inc=@('skills/printing-press') }
-    @{ N='43';       Nome='Corey Haines Marketing Skills';   Repo='coreyhaines31/marketingskills';          Inc=@('skills/*'); Nicho=$true }
-    @{ N='44';       Nome='Remotion Best Practices';         Repo='remotion-dev/skills';                     Inc=@('skills/remotion-best-practices') }
+    @{ N='44';       Nome='Remotion (todas as skills oficiais)'; Repo='remotion-dev/skills';                 Inc=@('skills/*') }
     @{ N='46';       Nome='Music Creation';                  Repo='bitwize-music-studio/claude-ai-music-skills'; Inc=@('skills/*'); Nicho=$true }
     @{ N='48';       Nome='Deckset Presentation Expert';     Repo='doudou1337/deckset-claude-skill';         Inc=@('skills/deckset-presentation-expert') }
+)
+
+# Plugins do Claude Code (instalados pelo proprio Claude Code: marketplace + plugin)
+$Plugins = @(
+    @{ Nome='Marketing Skills (Corey Haines)'; Repo='coreyhaines31/marketingskills';       Id='marketing-skills@marketingskills' }
+    @{ Nome='Instagram Agent';                 Repo='Jakeschincariol/instagram-agent-skill'; Id='instagram-agent@instagram-agent-skill' }
+    @{ Nome='Remocn (vídeos com Remotion)';    Repo='Remocn/remocn';                         Id='remocn@remocn' }
 )
 
 function Titulo([string]$t) {
@@ -70,9 +76,9 @@ function Ler-Manifesto {
 
 # ---------------------------------------------------------------------
 Titulo 'Claude Skills — guia Asimov (50 skills)'
-Write-Host '  [1] TODAS          — ~444 skills + GSD (66) + PAUL'
-Write-Host '  [2] SEM AS DE NICHO — ~132 skills + GSD + PAUL'
-Write-Host '                       (tira Trail of Bits, Axiom/iOS, Music, Marketing e Jeff Allan)' -ForegroundColor DarkGray
+Write-Host '  [1] TODAS          — ~404 skills + GSD (66) + PAUL + plugins (Marketing, Instagram, Remocn)'
+Write-Host '  [2] SEM AS DE NICHO — ~145 skills + GSD + PAUL + plugins (Marketing, Instagram, Remocn)'
+Write-Host '                       (tira Trail of Bits, Axiom/iOS, Music e Jeff Allan)' -ForegroundColor DarkGray
 Write-Host '  [3] REMOVER        — apaga só o que este script instalou'
 Write-Host ''
 Write-Host '  Obs.: com centenas de skills, o Claude Code corta parte das descrições para caber' -ForegroundColor DarkGray
@@ -90,6 +96,12 @@ if ($modo -eq '3') {
         if (Test-Path -LiteralPath $alvo) { Remove-Item -LiteralPath $alvo -Recurse -Force; Write-Host "  - $p" }
     }
     if (Test-Path $Manifesto) { Remove-Item $Manifesto -Force }
+    if (Tem 'claude') {
+        foreach ($pl in $Plugins) {
+            Write-Host "-> Desinstalando o plugin $($pl.Nome)" -ForegroundColor Yellow
+            claude plugin uninstall $pl.Id
+        }
+    }
     if (Tem 'npx') {
         Write-Host ''
         Write-Host '-> Desinstalando o GSD' -ForegroundColor Yellow
@@ -116,6 +128,7 @@ New-Item -ItemType Directory -Path $Tmp -Force | Out-Null
 $antigas   = Ler-Manifesto
 $instaladas = New-Object System.Collections.ArrayList
 $falhas    = New-Object System.Collections.ArrayList
+$pluginsOk = New-Object System.Collections.ArrayList
 $i = 0
 $fontesSel = $Fontes | Where-Object { $modo -eq '1' -or -not $_.Nicho }
 
@@ -200,12 +213,30 @@ if (Tem 'npx') {
     [void]$falhas.Add('GSD e PAUL: Node.js não encontrado (rode o setup-dev.bat primeiro)')
 }
 
+# ---------------------------------------------------------------------
+# Plugins do Claude Code (Marketing, Instagram, Remocn)
+# ---------------------------------------------------------------------
+$env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + (Join-Path $env:USERPROFILE '.local\bin')
+if (Tem 'claude') {
+    foreach ($pl in $Plugins) {
+        Titulo "Plugin: $($pl.Nome)"
+        claude plugin marketplace add $pl.Repo
+        claude plugin marketplace update ($pl.Id -split '@')[1] 2>$null | Out-Null
+        claude plugin install $pl.Id
+        if ($LASTEXITCODE -eq 0) { [void]$pluginsOk.Add($pl.Nome) }
+        else { [void]$falhas.Add("Plugin $($pl.Nome) (no claude: /plugin marketplace add $($pl.Repo)  e  /plugin install $($pl.Id))") }
+    }
+} else {
+    [void]$falhas.Add('Plugins (Marketing, Instagram, Remocn): Claude Code não encontrado. Instale pelo setup-dev.bat e rode de novo.')
+}
+
 Remove-Item $Tmp -Recurse -Force
 
 # ---------------------------------------------------------------------
 Titulo 'RESUMO'
 Write-Host "  Skills instaladas: $($instaladas.Count)  ->  $Destino" -ForegroundColor Green
 Write-Host '  + GSD (/gsd:...) e PAUL (/paul:...) como comandos' -ForegroundColor Green
+$pluginsOk | ForEach-Object { Write-Host "  + Plugin: $_" -ForegroundColor Green }
 Write-Host ''
 Write-Host '  Fora do pacote:' -ForegroundColor Yellow
 Write-Host '   #47 Claude Art Skill — o repositório não está mais público no GitHub.' -ForegroundColor Yellow
@@ -219,4 +250,5 @@ Write-Host 'PRÓXIMOS PASSOS' -ForegroundColor Cyan
 Write-Host '  1. Feche e abra o Claude Code (claude) para ele carregar as skills.'
 Write-Host '  2. Pergunte: "What skills are available?" para ver a lista.'
 Write-Host '  3. /skill-doctor mostra quais pesam mais e quais você nunca usa.'
-Write-Host '  Algumas precisam de coisa extra: Firecrawl (conta/API key), Remotion (projeto React), Axiom (Mac/Xcode).'
+Write-Host '  Algumas precisam de coisa extra: Firecrawl (conta/API key), Remotion e Remocn (projeto: npx create-video@latest),'
+Write-Host '  Instagram Agent (conta do Instagram), Axiom (Mac/Xcode). Vídeo com Remocn: /remocn:video'

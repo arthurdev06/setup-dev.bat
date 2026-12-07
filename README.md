@@ -82,8 +82,8 @@ Baixa e instala no **Claude Code do PC** as skills do guia *As 50 melhores Claud
 1. Rode o `setup-dev.bat` antes, porque este precisa de Git e Node.js.
 2. Dê **duplo clique** no `baixar-skills.bat`, sem administrador.
 3. Escolha:
-   - **[1] Todas**: ~444 skills, mais GSD e PAUL.
-   - **[2] Sem as de nicho**: ~132 skills, mais GSD e PAUL. Ficam de fora Trail of Bits, Axiom (iOS), Music, Marketing e Jeff Allan.
+   - **[1] Todas**: ~404 skills, mais GSD, PAUL e os plugins.
+   - **[2] Sem as de nicho**: ~145 skills, mais GSD, PAUL e os plugins. Ficam de fora Trail of Bits, Axiom (iOS), Music e Jeff Allan.
    - **[3] Remover**: apaga só o que o script instalou.
 4. Feche e abra o `claude`.
 
@@ -94,6 +94,11 @@ As skills vão para `%USERPROFILE%\.claude\skills\`. Rodar de novo **atualiza** 
 - Baixa só as pastas das skills (sparse checkout), não o repositório inteiro.
 - Se você já tiver uma skill com o mesmo nome, a sua não é sobrescrita: a nova entra com o prefixo do autor.
 - GSD (#08) e PAUL (#13) usam o instalador oficial de cada um (`npx`).
+- Remotion: todas as 14 skills oficiais (`remotion-dev/skills`).
+- Instalados como **plugins do Claude Code** (`claude plugin install`), nos dois modos:
+  - **Marketing Skills**: `marketing-skills@marketingskills` (coreyhaines31/marketingskills)
+  - **Instagram Agent**: `instagram-agent@instagram-agent-skill` (Jakeschincariol/instagram-agent-skill)
+  - **Remocn**: `remocn@remocn` (Remocn/remocn). Faz vídeos com Remotion pelo `/remocn:video`.
 - A #47 (Claude Art Skill) ficou de fora porque o repositório não está mais público.
 - Com centenas de skills, o Claude Code corta parte das descrições para caberem no contexto. Use `/skill-doctor` para ver quais pesam e quais você não usa.
 
