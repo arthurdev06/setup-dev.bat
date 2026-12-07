@@ -59,6 +59,8 @@ $Plugins = @(
     @{ Nome='Marketing Skills (Corey Haines)'; Repo='coreyhaines31/marketingskills';       Id='marketing-skills@marketingskills' }
     @{ Nome='Instagram Agent';                 Repo='Jakeschincariol/instagram-agent-skill'; Id='instagram-agent@instagram-agent-skill' }
     @{ Nome='Remocn (vídeos com Remotion)';    Repo='Remocn/remocn';                         Id='remocn@remocn' }
+    @{ Nome='oh-my-claudecode (vários agentes trabalhando juntos)'; Repo='Yeachan-Heo/oh-my-claudecode'; Id='oh-my-claudecode@omc' }
+    @{ Nome='Chrome DevTools MCP (Claude controla e inspeciona o Chrome)'; Repo='ChromeDevTools/chrome-devtools-mcp'; Id='chrome-devtools-mcp@chrome-devtools-plugins' }
 )
 
 function Titulo([string]$t) {
@@ -76,8 +78,8 @@ function Ler-Manifesto {
 
 # ---------------------------------------------------------------------
 Titulo 'Claude Skills — guia Asimov (50 skills)'
-Write-Host '  [1] TODAS          — ~404 skills + GSD (66) + PAUL + plugins (Marketing, Instagram, Remocn)'
-Write-Host '  [2] SEM AS DE NICHO — ~145 skills + GSD + PAUL + plugins (Marketing, Instagram, Remocn)'
+Write-Host '  [1] TODAS          — ~404 skills + GSD (66) + PAUL + plugins (Marketing, Instagram, Remocn, oh-my-claudecode, Chrome DevTools)'
+Write-Host '  [2] SEM AS DE NICHO — ~145 skills + GSD + PAUL + plugins (Marketing, Instagram, Remocn, oh-my-claudecode, Chrome DevTools)'
 Write-Host '                       (tira Trail of Bits, Axiom/iOS, Music e Jeff Allan)' -ForegroundColor DarkGray
 Write-Host '  [3] REMOVER        — apaga só o que este script instalou'
 Write-Host ''
@@ -214,9 +216,15 @@ if (Tem 'npx') {
 }
 
 # ---------------------------------------------------------------------
-# Plugins do Claude Code (Marketing, Instagram, Remocn)
+# Plugins do Claude Code (Marketing, Instagram, Remocn, oh-my-claudecode, Chrome DevTools)
 # ---------------------------------------------------------------------
 $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + (Join-Path $env:USERPROFILE '.local\bin')
+# O Chrome DevTools MCP abre o Google Chrome (nao o Brave): instala o Chrome se faltar
+$chromeExe = @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe", "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe") | Where-Object { Test-Path $_ }
+if (-not $chromeExe -and (Tem 'winget')) {
+    Titulo 'Instalando o Google Chrome (o Chrome DevTools MCP precisa dele)'
+    winget install --id Google.Chrome -e --source winget --accept-package-agreements --accept-source-agreements --silent
+}
 if (Tem 'claude') {
     foreach ($pl in $Plugins) {
         Titulo "Plugin: $($pl.Nome)"
@@ -250,5 +258,7 @@ Write-Host 'PRÓXIMOS PASSOS' -ForegroundColor Cyan
 Write-Host '  1. Feche e abra o Claude Code (claude) para ele carregar as skills.'
 Write-Host '  2. Pergunte: "What skills are available?" para ver a lista.'
 Write-Host '  3. /skill-doctor mostra quais pesam mais e quais você nunca usa.'
+Write-Host '  4. oh-my-claudecode: na primeira vez, digite /omc-setup dentro do claude.'
+Write-Host '  5. Chrome DevTools: peça "abre o meu site no Chrome e vê se tem erro no console".'
 Write-Host '  Algumas precisam de coisa extra: Firecrawl (conta/API key), Remotion e Remocn (projeto: npx create-video@latest),'
 Write-Host '  Instagram Agent (conta do Instagram), Axiom (Mac/Xcode). Vídeo com Remocn: /remocn:video'

@@ -99,6 +99,8 @@ As skills vão para `%USERPROFILE%\.claude\skills\`. Rodar de novo **atualiza** 
   - **Marketing Skills**: `marketing-skills@marketingskills` (coreyhaines31/marketingskills)
   - **Instagram Agent**: `instagram-agent@instagram-agent-skill` (Jakeschincariol/instagram-agent-skill)
   - **Remocn**: `remocn@remocn` (Remocn/remocn). Faz vídeos com Remotion pelo `/remocn:video`.
+  - **oh-my-claudecode**: `oh-my-claudecode@omc` (Yeachan-Heo/oh-my-claudecode). Vários agentes trabalhando juntos, com `/autopilot`. Na primeira vez, rode `/omc-setup` dentro do `claude`.
+  - **Chrome DevTools MCP**: `chrome-devtools-mcp@chrome-devtools-plugins` (ChromeDevTools/chrome-devtools-mcp). O Claude abre o Chrome, navega, lê o console e a rede e mede a performance. Usa o Google Chrome (não o Brave), e o script instala o Chrome se ele não estiver no PC.
 - A #47 (Claude Art Skill) ficou de fora porque o repositório não está mais público.
 - Com centenas de skills, o Claude Code corta parte das descrições para caberem no contexto. Use `/skill-doctor` para ver quais pesam e quais você não usa.
 
