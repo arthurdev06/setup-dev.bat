@@ -33,7 +33,7 @@ $Casa      = if ($env:USERPROFILE) { $env:USERPROFILE } else { $HOME }
 $Claude    = Join-Path $Casa '.claude'
 $Destino   = Join-Path $Claude 'skills'
 $Manifesto = Join-Path $Claude 'skills-baixadas-pelo-script.txt'
-$Tmp       = Join-Path ([IO.Path]::GetTempPath()) 'baixar-skills'
+$Tmp       = Join-Path ([IO.Path]::GetTempPath()) "baixar-skills-$PID"   # um por execução
 $LogFile   = Join-Path $Casa 'baixar-skills-log.txt'
 $EsteRepo  = 'arthurdev06/setup-dev.bat'
 
@@ -201,6 +201,10 @@ function Ler-Manifesto {
         elseif ($l -match '^winget:(.+)$')     { $m.Winget += $Matches[1] }
         else { $m.Skills += @{ Nome = $l; Repo = '' }; $m.Antigo = $true }
     }
+    # Manifesto da versão antiga: ela instalava os plugins "Legado" e o GSD sem anotar.
+    # Passam a ser registrados, para o modo 6 ainda conseguir removê-los.
+    if ($m.Antigo -and $m.Plugins.Count -eq 0) { $m.Plugins = @($Catalogo | Where-Object { $_.Legado } | ForEach-Object { $_.Id }) }
+    if ($m.Antigo -and $m.Npx.Count -eq 0) { $m.Npx = @('get-shit-done-cc') }
     return $m
 }
 
@@ -212,6 +216,13 @@ function Salvar-Manifesto($m) {
     $linhas += $m.Npx     | Sort-Object -Unique | ForEach-Object { "npx:$_" }
     $linhas += $m.Winget  | Sort-Object -Unique | ForEach-Object { "winget:$_" }
     Set-Content -LiteralPath $Manifesto -Value $linhas -Encoding UTF8
+}
+
+# Durante a instalação: antigas + as que já entraram nesta execução
+function Salvar-Progresso {
+    $nomes = @($script:InstaladasAgora | ForEach-Object { $_.Nome })
+    $script:Manif.Skills = @($script:InstaladasAgora) + @($script:SkillsAntigas | Where-Object { $nomes -notcontains $_.Nome })
+    Salvar-Manifesto $script:Manif
 }
 
 # ---------------------------------------------------------------------
@@ -236,6 +247,7 @@ function Testar-SkillMd([string]$arquivo) {
     if ($null -eq $cab) { return 'SKILL.md sem cabeçalho entre ---' }
     if (-not ($cab | Where-Object { $_ -match '^name:\s*\S' }))  { return 'cabeçalho sem name:' }
     if (-not ($cab | Where-Object { $_ -match '^description:' })) { return 'cabeçalho sem description:' }
+    if ((Tamanho-Descricao $arquivo) -eq 0) { return 'description: vazia' }
     return $null
 }
 
@@ -309,7 +321,7 @@ function Achar-Skills($item, [string]$dir) {
     $achadas = @()
     foreach ($inc in $item.Inc) {
         if ($inc -eq '') {
-            $achadas += @{ Origem = $dir; Nome = $item.Pasta }
+            if (Test-Path -LiteralPath (Join-Path $dir 'SKILL.md')) { $achadas += @{ Origem = $dir; Nome = $item.Pasta } }
             continue
         }
         $caminho = Join-Path $dir $inc
@@ -322,6 +334,21 @@ function Achar-Skills($item, [string]$dir) {
     return $achadas
 }
 
+# Caminhos do catálogo que não trouxeram nenhuma SKILL.md (repositório mudou?)
+function Includes-Faltando($item, [string]$dir) {
+    $faltando = @()
+    foreach ($inc in $item.Inc) {
+        if ($inc -eq '') {
+            if (-not (Test-Path -LiteralPath (Join-Path $dir 'SKILL.md'))) { $faltando += '(raiz do repositório)' }
+            continue
+        }
+        $comSkill = @(Get-Item -Path (Join-Path $dir $inc) -Force -ErrorAction SilentlyContinue |
+            Where-Object { $_.PSIsContainer -and (Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md')) })
+        if ($comSkill.Count -eq 0) { $faltando += $inc }
+    }
+    return $faltando
+}
+
 # =====================================================================
 # Passos extras de alguns itens
 # =====================================================================
@@ -332,6 +359,8 @@ function Instalar-ChromeSeFaltar {
         Cinza 'O Chrome DevTools MCP usa o Google Chrome (não o Brave). Instalando o Chrome...'
         winget install --id Google.Chrome -e --source winget --accept-package-agreements --accept-source-agreements --silent | Out-Null
     }
+    $chrome = @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe", "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe") | Where-Object { Test-Path $_ }
+    if (-not $chrome) { $script:Pendencias += 'Chrome DevTools MCP: instale o Google Chrome (winget install Google.Chrome); ele não funciona com o Brave' }
 }
 
 function Preparar-VideoUse([string]$alvo) {
@@ -362,6 +391,18 @@ function Ativar-Rtk {
 # =====================================================================
 # Instaladores por tipo. Cada um devolve $true (ok) ou $false (falhou).
 # =====================================================================
+# Um nome de pasta está livre para esta fonte se não existe, ou se já é desta mesma fonte
+# (atualização). Nunca toma o lugar de skill sua, de outra fonte ou já instalada agora.
+function Nome-Livre([string]$nome, [string]$repo) {
+    if ($script:InstaladasAgora.Nome -contains $nome) { return $false }
+    if ($script:NomesDoUsuario -contains $nome) { return $false }
+    if (Test-Path -LiteralPath (Join-Path $Destino $nome)) {
+        # Dono vazio = manifesto da versão antiga, que não anotava a origem
+        return ($script:Donos.ContainsKey($nome) -and (($script:Donos[$nome] -eq $repo) -or -not $script:Donos[$nome]))
+    }
+    return $true
+}
+
 function Instalar-Skill($item) {
     $dir = Join-Path $Tmp ($item.Repo -replace '/', '_')
     if (-not (Clonar $item.Repo (Padroes-Sparse $item) $dir)) {
@@ -369,23 +410,44 @@ function Instalar-Skill($item) {
         return $false
     }
     $achadas = @(Achar-Skills $item $dir)
-    if ($achadas.Count -eq 0) {
-        $script:Falhas += "$($item.Nome) ($($item.Repo)): nenhuma pasta com SKILL.md no caminho esperado. O repositório mudou de estrutura?"
-        return $false
+    $faltando = @(Includes-Faltando $item $dir)
+    $tudoCerto = ($faltando.Count -eq 0)
+    if (-not $tudoCerto) {
+        # As skills antigas desta fonte ficam como estão (a fonte conta como falha)
+        $script:Falhas += "$($item.Nome) ($($item.Repo)): sem SKILL.md em $($faltando -join ', '). O repositório mudou de estrutura?"
     }
-    $owner = ($item.Repo -split '/')[0]
+    $prefixo = (($item.Repo -split '/')[0]).ToLower()
     foreach ($a in $achadas) {
+        # O Claude identifica a skill pelo name: do cabeçalho; ele também não pode repetir o de uma skill sua
+        $nomeCab = ((Ler-Cabecalho (Join-Path $a.Origem 'SKILL.md')) | Where-Object { $_ -match '^name:' } | Select-Object -First 1) -replace '^name:\s*', ''
+        $nomeCab = "$nomeCab".Trim(' ', '"', "'")
         $nome = $a.Nome
-        $alvo = Join-Path $Destino $nome
-        # Não sobrescreve skill sua (que não veio deste script) nem outra deste mesmo run
-        $ehNossa = ($script:NomesAntigos -contains $nome) -and -not ($script:InstaladasAgora.Nome -contains $nome)
-        if (((Test-Path -LiteralPath $alvo) -and -not $ehNossa) -or ($script:InstaladasAgora.Nome -contains $nome)) {
-            $nome = "$owner-$nome"
-            $alvo = Join-Path $Destino $nome
+        if (-not (Nome-Livre $nome $item.Repo) -or ($nomeCab -and ($script:NomesDoUsuario -contains $nomeCab) -and ($script:Donos[$nome] -ne $item.Repo))) {
+            $base = ("$prefixo-$($a.Nome)").ToLower()
+            $nome = $base; $n = 2
+            while (-not (Nome-Livre $nome $item.Repo)) { $nome = "$base-$n"; $n++ }
         }
-        if (Test-Path -LiteralPath $alvo) { Remove-Item -LiteralPath $alvo -Recurse -Force }
-        New-Item -ItemType Directory -Path $alvo -Force | Out-Null
-        Get-ChildItem -LiteralPath $a.Origem -Force | Where-Object { $_.Name -ne '.git' } | Copy-Item -Destination $alvo -Recurse -Force
+        $alvo = Join-Path $Destino $nome
+
+        # Copia para uma pasta temporária e só troca a antiga se tudo copiou
+        $novo = Join-Path $Destino ".$nome.novo"
+        if (Test-Path -LiteralPath $novo) { Remove-Item -LiteralPath $novo -Recurse -Force }
+        try {
+            New-Item -ItemType Directory -Path $novo -Force -ErrorAction Stop | Out-Null
+            Get-ChildItem -LiteralPath $a.Origem -Force | Where-Object { $_.Name -ne '.git' } |
+                Copy-Item -Destination $novo -Recurse -Force -ErrorAction Stop
+            # Mantém o .env da versão anterior (chaves de API que você já colocou)
+            $envAntigo = Join-Path $alvo '.env'
+            if (Test-Path -LiteralPath $envAntigo) { Copy-Item -LiteralPath $envAntigo -Destination (Join-Path $novo '.env') -Force -ErrorAction Stop }
+            if (Test-Path -LiteralPath $alvo) { Remove-Item -LiteralPath $alvo -Recurse -Force -ErrorAction Stop }
+            Rename-Item -LiteralPath $novo -NewName $nome -ErrorAction Stop
+        } catch {
+            Remove-Item -LiteralPath $novo -Recurse -Force -ErrorAction SilentlyContinue
+            $script:Falhas += "$nome ($($item.Repo)): erro ao copiar: $($_.Exception.Message)"
+            Erro "$nome  (erro ao copiar)"
+            $tudoCerto = $false
+            continue
+        }
 
         if ($nome -ne $a.Nome) { Renomear-Skill (Join-Path $alvo 'SKILL.md') $nome }
         $problema = Testar-SkillMd (Join-Path $alvo 'SKILL.md')
@@ -394,7 +456,7 @@ function Instalar-Skill($item) {
         $script:InstaladasAgora += @{ Nome = $nome; Repo = $item.Repo }
         if ($item.Depois) { & $item.Depois $alvo }
     }
-    return $true
+    return ($tudoCerto -and $achadas.Count -gt 0)
 }
 
 function Instalar-Plugin($item) {
@@ -407,7 +469,8 @@ function Instalar-Plugin($item) {
         return $false
     }
     Ok "plugin $($item.Id)"
-    $script:Manif.Plugins += $item.Id
+    # Só anota como "instalado por este script" se não estava no PC antes
+    if ($script:PluginsAntes -notcontains $item.Id) { $script:Manif.Plugins += $item.Id }
     if ($item.Depois) { & $item.Depois $null }
     return $true
 }
@@ -422,7 +485,8 @@ function Instalar-Npx($item) {
 }
 
 function Instalar-Winget($item) {
-    if (Tem $item.Comando) {
+    $jaTinha = Tem $item.Comando
+    if ($jaTinha) {
         Cinza "$($item.Comando) já está instalado; atualizando se houver versão nova..."
         winget upgrade --id $item.Id -e --source winget --accept-package-agreements --accept-source-agreements --silent 2>&1 | Out-Null
     } else {
@@ -434,7 +498,7 @@ function Instalar-Winget($item) {
         }
     }
     Ok $item.Id
-    $script:Manif.Winget += $item.Id
+    if (-not $jaTinha) { $script:Manif.Winget += $item.Id }
     if ($item.Depois) { & $item.Depois $null }
     return $true
 }
@@ -497,8 +561,9 @@ function Checar-Catalogo {
                 $dir = Join-Path $Tmp ('chk_' + ($item.Repo -replace '/', '_'))
                 if (-not (Clonar $item.Repo (Padroes-Sparse $item) $dir)) { $ruins += "$rotulo  -> não baixou ($($item.Repo))"; Erro $rotulo; break }
                 $achadas = @(Achar-Skills $item $dir)
+                $faltando = @(Includes-Faltando $item $dir)
                 $invalidas = @($achadas | Where-Object { Testar-SkillMd (Join-Path $_.Origem 'SKILL.md') })
-                if ($achadas.Count -eq 0) { $ruins += "$rotulo  -> nenhuma SKILL.md em $($item.Inc -join ', ')"; Erro $rotulo }
+                if ($faltando.Count) { $ruins += "$rotulo  -> nenhuma SKILL.md em $($faltando -join ', ')"; Erro $rotulo }
                 elseif ($invalidas.Count) { Aviso "$rotulo  ($($achadas.Count) skills, $($invalidas.Count) com cabeçalho estranho: $(($invalidas | ForEach-Object { $_.Nome }) -join ', '))" }
                 else { Ok "$rotulo  ($($achadas.Count) skills)" }
                 Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
@@ -549,33 +614,46 @@ function Checar-Catalogo {
 function Remover-Tudo {
     Titulo 'Removendo o que este script instalou'
     $m = Ler-Manifesto
+    # O que não sair agora continua no manifesto, para tentar de novo depois
+    $resta = @{ Skills = @(); Plugins = @(); Npx = @(); Winget = @() }
+    $nSkills = 0; $nPlugins = 0
     foreach ($s in $m.Skills) {
         $alvo = Join-Path $Destino $s.Nome
-        if (Test-Path -LiteralPath $alvo) { Remove-Item -LiteralPath $alvo -Recurse -Force; Cinza "- $($s.Nome)" }
+        if (Test-Path -LiteralPath $alvo) { Remove-Item -LiteralPath $alvo -Recurse -Force -ErrorAction SilentlyContinue }
+        if (Test-Path -LiteralPath $alvo) { $resta.Skills += $s; Erro "não consegui apagar $($s.Nome)" } else { Cinza "- $($s.Nome)"; $nSkills++ }
     }
-    $plugins = $m.Plugins
-    if ($m.Antigo -and $plugins.Count -eq 0) { $plugins = @($Catalogo | Where-Object { $_.Legado } | ForEach-Object { $_.Id }) }
-    if ((Tem 'claude') -and $plugins.Count) {
-        foreach ($id in $plugins) { Write-Host "-> Desinstalando o plugin $id" -ForegroundColor Yellow; claude plugin uninstall $id }
+    $instalados = @()
+    if (Tem 'claude') { $instalados = @(claude plugin list 2>$null | ForEach-Object { if ("$_" -match '^\s*>\s*(\S+@\S+)') { $Matches[1] } }) }
+    foreach ($id in $m.Plugins) {
+        if (-not (Tem 'claude')) { $resta.Plugins += $id; continue }
+        if ($instalados -notcontains $id) { continue }   # já não está no Claude Code
+        Write-Host "-> Desinstalando o plugin $id" -ForegroundColor Yellow
+        claude plugin uninstall $id 2>&1 | Out-Host
+        if ($LASTEXITCODE -eq 0) { $nPlugins++ } else { $resta.Plugins += $id }
     }
-    $npx = $m.Npx
-    if ($m.Antigo -and $npx.Count -eq 0) { $npx = @('get-shit-done-cc') }
-    foreach ($pacote in $npx) {
+    foreach ($pacote in $m.Npx) {
         $item = $Catalogo | Where-Object { $_.Pacote -eq $pacote } | Select-Object -First 1
-        if ($item -and $item.Remover -and (Tem 'npx')) {
-            Write-Host "-> Desinstalando $($item.Nome)" -ForegroundColor Yellow
-            npx -y "$pacote@latest" @($item.Remover)
-        }
+        if (-not ($item -and $item.Remover)) { continue }   # sem desinstalador (PAUL): avisado abaixo
+        if (-not (Tem 'npx')) { $resta.Npx += $pacote; continue }
+        Write-Host "-> Desinstalando $($item.Nome)" -ForegroundColor Yellow
+        if (-not (Rodar 'npx' (@('-y', "$pacote@latest") + $item.Remover))) { $resta.Npx += $pacote }
     }
     foreach ($id in $m.Winget) {
-        if ($id -eq 'rtk-ai.rtk' -and (Tem 'rtk')) { Write-Host '-> Desligando o RTK do Claude Code' -ForegroundColor Yellow; rtk init -g --uninstall }
-        if (Tem 'winget') { Write-Host "-> Desinstalando $id" -ForegroundColor Yellow; winget uninstall --id $id -e --silent }
+        if ($id -eq 'rtk-ai.rtk' -and (Tem 'rtk')) { Write-Host '-> Desligando o RTK do Claude Code' -ForegroundColor Yellow; rtk init -g --uninstall | Out-Host }
+        if (-not (Tem 'winget')) { $resta.Winget += $id; continue }
+        Write-Host "-> Desinstalando $id" -ForegroundColor Yellow
+        winget uninstall --id $id -e --silent | Out-Host
+        if ($LASTEXITCODE -ne 0) { $resta.Winget += $id }
     }
-    if (Test-Path -LiteralPath $Manifesto) { Remove-Item -LiteralPath $Manifesto -Force }
+    $sobrou = $resta.Skills.Count + $resta.Plugins.Count + $resta.Npx.Count + $resta.Winget.Count
+    if ($sobrou) { Salvar-Manifesto $resta }
+    elseif (Test-Path -LiteralPath $Manifesto) { Remove-Item -LiteralPath $Manifesto -Force }
     Write-Host ''
-    Ok "Removidas $($m.Skills.Count) skills, $($plugins.Count) plugins."
-    Aviso 'O PAUL não tem desinstalador: se quiser tirar, apague a pasta "paul" em %USERPROFILE%\.claude\commands'
+    Ok "Removidas $nSkills skills e $nPlugins plugins."
+    if ($sobrou) { Aviso "$sobrou itens não saíram (falta programa ou deu erro). Eles continuam anotados: rode o modo 6 de novo depois." }
+    if ($m.Npx -contains 'paul-framework') { Aviso 'O PAUL não tem desinstalador: se quiser tirar, apague a pasta "paul" em %USERPROFILE%\.claude\commands' }
     Cinza 'O seu perfil do voice-dna (%USERPROFILE%\.claude\voice-dna) não foi apagado.'
+    return ($sobrou -eq 0)
 }
 
 # =====================================================================
@@ -618,9 +696,14 @@ if ($modo -eq 'checar') { $modo = '5' }
 while ($modo -notin @('1', '2', '3', '4', '5', '6')) { $modo = (Read-Host 'Digite de 1 a 6').Trim() }
 
 $Falhas = @(); $Avisos = @(); $Pendencias = @()
+Atualizar-Path   # pega programas instalados depois que esta janela abriu
 
 if ($modo -eq '4') { Diagnosticar; if ($transcrevendo) { Stop-Transcript | Out-Null }; return }
-if ($modo -eq '6') { Remover-Tudo; if ($transcrevendo) { Stop-Transcript | Out-Null }; return }
+if ($modo -eq '6') {
+    $removeuTudo = Remover-Tudo
+    if ($transcrevendo) { Stop-Transcript | Out-Null }
+    if ($removeuTudo) { exit 0 } else { exit 1 }
+}
 if ($modo -eq '5') {
     if (-not (Tem 'git')) { Erro "Git não encontrado: $($ComoInstalar.git)"; exit 1 }
     $okCatalogo = Checar-Catalogo
@@ -634,9 +717,8 @@ if ($modo -eq '5') {
 if (-not (Tem 'git')) {
     Erro "Git não encontrado: $($ComoInstalar.git). Depois rode este arquivo de novo."
     if ($transcrevendo) { Stop-Transcript | Out-Null }
-    return
+    exit 1
 }
-Atualizar-Path
 
 switch ($modo) {
     '1' { $selecao = @($Catalogo) }
@@ -672,7 +754,24 @@ if (Test-Path -LiteralPath $Tmp) { Remove-Item -LiteralPath $Tmp -Recurse -Force
 New-Item -ItemType Directory -Path $Tmp -Force | Out-Null
 
 $Manif = Ler-Manifesto
-$NomesAntigos = @($Manif.Skills | ForEach-Object { $_.Nome })
+$SkillsAntigas = @($Manif.Skills)
+$Donos = @{}                         # pasta -> repositório de onde este script a trouxe
+foreach ($s in $SkillsAntigas) { $Donos[$s.Nome] = $s.Repo }
+$NomesDoUsuario = @()                # pastas e name: das skills que não vieram deste script
+foreach ($p in @(Get-ChildItem -LiteralPath $Destino -Directory -Force -ErrorAction SilentlyContinue)) {
+    if ($Donos.ContainsKey($p.Name) -or $p.Name.StartsWith('.')) { continue }
+    $NomesDoUsuario += $p.Name
+    $arq = Join-Path $p.FullName 'SKILL.md'
+    if (Test-Path -LiteralPath $arq) {
+        $nc = ((Ler-Cabecalho $arq) | Where-Object { $_ -match '^name:' } | Select-Object -First 1) -replace '^name:\s*', ''
+        if ($nc) { $NomesDoUsuario += "$nc".Trim(' ', '"', "'") }
+    }
+}
+$PluginsAntes = @()                  # plugins que já estavam no PC (não são "deste script")
+if (Tem 'claude') {
+    $PluginsAntes = @(claude plugin list 2>$null | ForEach-Object { if ("$_" -match '^\s*>\s*(\S+@\S+)') { $Matches[1] } } |
+        Where-Object { $Manif.Plugins -notcontains $_ })
+}
 $InstaladasAgora = @()
 $ReposOk = @(); $ReposFalhos = @()
 $feitos = @{}
@@ -699,18 +798,20 @@ foreach ($cat in $Categorias.Keys) {
         if (-not $ok) { Erro 'falhou, seguindo para o próximo' }
         elseif ($item.Obs) { $Pendencias += "$($item.Nome): $($item.Obs)" }
         $feitos[$item.Cat] = 1 + [int]$feitos[$item.Cat]
+        Salvar-Progresso   # se a janela fechar no meio, o que já entrou fica anotado
     }
 }
 
-# Skills de execuções anteriores que não vieram agora
+# Skills de execuções anteriores que não vieram agora.
+# Só os modos 1 e 2 apagam, e nunca as de uma fonte que falhou.
 $novas = @($InstaladasAgora)
 $novosNomes = @($novas | ForEach-Object { $_.Nome })
 $removidas = 0
-foreach ($velha in $Manif.Skills) {
+foreach ($velha in $SkillsAntigas) {
     if ($novosNomes -contains $velha.Nome) { continue }
     $alvo = Join-Path $Destino $velha.Nome
-    $repoProcessado = $velha.Repo -and ($ReposOk -contains $velha.Repo)
-    $apagar = $repoProcessado -or ($sincronizar -and -not ($ReposFalhos -contains $velha.Repo) -and -not ((-not $velha.Repo) -and $ReposFalhos.Count))
+    $semDono = -not $velha.Repo
+    $apagar = $sincronizar -and -not ($ReposFalhos -contains $velha.Repo) -and -not ($semDono -and $ReposFalhos.Count)
     if ($apagar) {
         if (Test-Path -LiteralPath $alvo) { Remove-Item -LiteralPath $alvo -Recurse -Force; $removidas++ }
     } elseif (Test-Path -LiteralPath $alvo) {
@@ -751,3 +852,4 @@ Write-Host '  2. Pergunte: "What skills are available?" para ver a lista.'
 Write-Host '  3. Rode este arquivo de novo e escolha 4 para ver se alguma skill está com problema.'
 Write-Host "  O log desta execução fica em $LogFile"
 if ($transcrevendo) { Stop-Transcript | Out-Null }
+if ($Falhas.Count) { exit 1 }
