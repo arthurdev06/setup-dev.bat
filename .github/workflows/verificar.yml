@@ -16,6 +16,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: .bat guardados com CRLF (com LF o Windows fecha o arquivo sem rodar)
+        shell: bash
+        run: |
+          ruins=$(git ls-files --eol '*.bat' | grep -v '^i/crlf' || true)
+          if [ -n "$ruins" ]; then echo "::error::.bat sem CRLF no repositório:"; echo "$ruins"; exit 1; fi
+          echo ok
+
       - name: PowerShell embutido nos .bat
         shell: powershell
         run: |
