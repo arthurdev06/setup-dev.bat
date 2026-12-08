@@ -75,32 +75,129 @@ O log fica salvo em `%USERPROFILE%\limpeza-log.txt`.
 
 # baixar-skills.bat
 
-Baixa e instala no **Claude Code do PC** as skills do guia *As 50 melhores Claude Skills* (Asimov Academy), direto dos repositórios originais no GitHub.
+Baixa e instala no **Claude Code do PC** as skills do guia *As 50 melhores Claude Skills* (Asimov Academy) e as dos posts do Instagram salvos, direto dos repositórios originais no GitHub.
 
 ## Como usar
 
-1. Rode o `setup-dev.bat` antes, porque este precisa de Git e Node.js.
+1. Rode o `setup-dev.bat` antes: ele instala Git, Node.js, Claude Code, uv, FFmpeg e Bun, que este script e algumas skills usam.
 2. Dê **duplo clique** no `baixar-skills.bat`, sem administrador.
 3. Escolha:
-   - **[1] Todas**: ~404 skills, mais GSD, PAUL e os plugins.
-   - **[2] Sem as de nicho**: ~145 skills, mais GSD, PAUL e os plugins. Ficam de fora Trail of Bits, Axiom (iOS), Music e Jeff Allan.
-   - **[3] Remover**: apaga só o que o script instalou.
+   - **[1] Tudo**.
+   - **[2] Recomendado**: tudo menos as de nicho (Trail of Bits, Axiom/iOS, Music e Jeff Allan).
+   - **[3] Escolher**: só as categorias que você quiser. Soma ao que já está instalado, sem apagar nada.
+   - **[4] Diagnóstico**: mostra os programas que faltam, as skills com cabeçalho quebrado ou nome repetido, o peso das descrições e os plugins instalados.
+   - **[5] Checar catálogo**: testa se todos os repositórios, pastas e plugins ainda existem, sem instalar nada.
+   - **[6] Remover**: apaga só o que o script instalou (skills, plugins, GSD e RTK).
 4. Feche e abra o `claude`.
 
-As skills vão para `%USERPROFILE%\.claude\skills\`. Rodar de novo **atualiza** tudo. A lista do que foi instalado fica em `%USERPROFILE%\.claude\skills-baixadas-pelo-script.txt`.
+As skills vão para `%USERPROFILE%\.claude\skills\`. Rodar de novo **atualiza** tudo. A lista do que foi instalado fica em `%USERPROFILE%\.claude\skills-baixadas-pelo-script.txt` e o log em `%USERPROFILE%\baixar-skills-log.txt`.
+
+## O que instala
+
+**Base e produtividade**
+
+| Item | Origem | Indicação |
+| --- | --- | --- |
+| Find Skills | vercel-labs/skills | Asimov #01 |
+| Skills oficiais da Anthropic (Skill Creator, Frontend Design, DOCX, PDF, PPTX, XLSX...) | anthropics/skills | Asimov; @gestordeaudiencia; @artem.novitckii |
+| Superpowers | obra/superpowers | Asimov #03 |
+| Caveman | JuliusBrussee/caveman | Asimov #06 |
+| Last30Days | mvanhorn/last30days-skill | Asimov #07 |
+| Karpathy Guidelines | multica-ai/andrej-karpathy-skills | Asimov #33 |
+| I Have ADHD: a resposta vem primeiro, em passos numerados | ayghri/i-have-adhd | @artem.novitckii |
+| Prompt Master: prompts para qualquer ferramenta de IA | nidhinjs/prompt-master | @artem.novitckii |
+
+**Planejamento e specs**
+
+| Item | Origem | Indicação |
+| --- | --- | --- |
+| Planning With Files | OthmanAdi/planning-with-files | Asimov #09; @artem.novitckii |
+| OpenSpec | Fission-AI/OpenSpec | Asimov #10 |
+| Spec-Driven Development | FredAntB/Spec-Driven-Development | Asimov #11 |
+| Allium | juxt/allium | Asimov #12 |
+| BMAD Skills | aj-geddes/claude-code-bmad-skills | Asimov #14 |
+| GSD (`/gsd`) | instalador oficial, `npx get-shit-done-cc` | Asimov #08 |
+| PAUL (`/paul`) | instalador oficial, `npx paul-framework` | Asimov #13 |
+
+**Código, testes e segurança**
+
+| Item | Origem | Indicação |
+| --- | --- | --- |
+| Grill Me, Git Guardrails, Improve Codebase Architecture | mattpocock/skills | Asimov #04, 05, 17 |
+| Claude Code Kit | blencorp/claude-code-kit | Asimov #15 |
+| Playwright Skill | lackeyjb/playwright-skill | Asimov #28 |
+| Firecrawl (precisa de API key) | firecrawl/cli | Asimov #41 |
+| Printing Press | mvanhorn/cli-printing-press | Asimov #42 |
+| oh-my-claudecode, plugin (`/omc-setup` na primeira vez) | Yeachan-Heo/oh-my-claudecode | |
+| Chrome DevTools MCP, plugin (instala o Google Chrome se faltar) | ChromeDevTools/chrome-devtools-mcp | |
+| Understand Anything, plugin: mapa interativo de qualquer código | Egonex-AI/Understand-Anything | @artem.novitckii |
+| *Nicho:* Jeff Allan, Trail of Bits, Axiom (Mac/Xcode) | | Asimov #16, 29, 32 |
+
+**Design e front-end**
+
+| Item | Origem | Indicação |
+| --- | --- | --- |
+| Web Design Guidelines, React Best Practices, Composition | vercel-labs/agent-skills | Asimov #19-21 |
+| UI UX Pro Max | nextlevelbuilder/ui-ux-pro-max-skill | Asimov #22 |
+| Impeccable | pbakaus/impeccable | Asimov #23 |
+| Taste Skill: sites com cara de estúdio | Leonxlnx/taste-skill | @spotdesignn |
+| Unslop: tira a cara de "feito por IA" do app | heydamir/unslop | @artem.novitckii |
+
+**Escrita, conteúdo e marketing**
+
+| Item | Origem | Indicação |
+| --- | --- | --- |
+| Dumbify, Storytelling, Viral Hooks, Anti-AI Writing | artemnovitckii/content-skills | @fabianocarvalhojr |
+| Voice-DNA: escreve com a sua voz | este repositório, `skills/voice-dna` | @fabianocarvalhojr |
+| Deckset Presentation Expert | doudou1337/deckset-claude-skill | Asimov #48 |
+| Marketing Skills, plugin (inclui copywriting) | coreyhaines31/marketingskills | @artem.novitckii |
+| Instagram Agent, plugin (precisa da conta) | Jakeschincariol/instagram-agent-skill | |
+
+**Vídeo, áudio e animação**
+
+| Item | Origem | Indicação |
+| --- | --- | --- |
+| Remotion (as 14 skills oficiais) | remotion-dev/skills | Asimov #44 |
+| Remocn, plugin (`/remocn:video`) | Remocn/remocn | |
+| HyperFrames + media-use, plugin: vídeo em HTML, trilha, efeitos, narração | heygen-com/hyperframes | @gestordeaudiencia; @spotdesignn |
+| video-use: edita vídeo conversando (precisa de uv, FFmpeg e API key da ElevenLabs) | browser-use/video-use | @gestordeaudiencia |
+| rea-video, plugin: desmonta vídeo viral cena por cena | JuneYaooo/rea-video | @gestordeaudiencia |
+| Reanimate: copia animações quadro a quadro (precisa de Bun; o autor não testou no Windows) | NiazMorshed2007/reanimate | @gestordeaudiencia |
+| ElevenLabs: narração, transcrição, efeitos sonoros, música, dublagem (precisa de API key) | elevenlabs/skills | @gestordeaudiencia |
+| Brag, plugin: vídeo de lançamento do que você construiu | latent-spaces/brag | @artem.novitckii |
+| *Nicho:* Music Creation | bitwize-music-studio/claude-ai-music-skills | Asimov #46 |
+
+**Memória, notas e economia de tokens**
+
+| Item | Origem | Indicação |
+| --- | --- | --- |
+| Obsidian Skills oficiais (Markdown, Bases, Canvas, CLI) | obsidianmd/obsidian-skills | @artem.novitckii |
+| Claude-Mem, plugin: lembra das sessões anteriores (`/mem-search`) | thedotmack/claude-mem | @spotdesignn; @artem.novitckii |
+| Context Mode, plugin: processa arquivos pesados fora do chat | mksglu/context-mode | @spotdesignn |
+| RTK: enxuga a saída dos comandos antes de chegar no Claude (winget + `rtk init -g`) | rtk-ai/rtk | @spotdesignn |
+
+### Voice-DNA
+
+É a única skill que você monta, não baixa: depois de instalar, peça ao Claude "monta o meu voice-dna" e cole de 10 a 20 textos ou transcrições de vídeos seus. Ele salva o perfil em `%USERPROFILE%\.claude\voice-dna\perfil.md`, fora da pasta de skills, então atualizar ou remover as skills não apaga o perfil. Quando as outras skills de escrita (Dumbify, Storytelling, Viral Hooks, Anti-AI Writing) também entram num texto, o Voice-DNA é aplicado por último, para a voz final ser a sua.
+
+### Ficou de fora
+
+- **#47 Claude Art Skill**: o repositório não está mais público.
+- **get-brolls** (@gestordeaudiencia): é software fechado; o acesso é pela Comunidade dos Engenheiros de Vídeo.
+- **Claude no Chrome** (@spotdesignn): é a extensão oficial do navegador, não uma skill. Instale pela Chrome Web Store.
 
 ## Detalhes
 
-- Baixa só as pastas das skills (sparse checkout), não o repositório inteiro.
-- Se você já tiver uma skill com o mesmo nome, a sua não é sobrescrita: a nova entra com o prefixo do autor.
-- GSD (#08) e PAUL (#13) usam o instalador oficial de cada um (`npx`).
-- Remotion: todas as 14 skills oficiais (`remotion-dev/skills`).
-- Instalados como **plugins do Claude Code** (`claude plugin install`), nos dois modos:
-  - **Marketing Skills**: `marketing-skills@marketingskills` (coreyhaines31/marketingskills)
-  - **Instagram Agent**: `instagram-agent@instagram-agent-skill` (Jakeschincariol/instagram-agent-skill)
-  - **Remocn**: `remocn@remocn` (Remocn/remocn). Faz vídeos com Remotion pelo `/remocn:video`.
-  - **oh-my-claudecode**: `oh-my-claudecode@omc` (Yeachan-Heo/oh-my-claudecode). Vários agentes trabalhando juntos, com `/autopilot`. Na primeira vez, rode `/omc-setup` dentro do `claude`.
-  - **Chrome DevTools MCP**: `chrome-devtools-mcp@chrome-devtools-plugins` (ChromeDevTools/chrome-devtools-mcp). O Claude abre o Chrome, navega, lê o console e a rede e mede a performance. Usa o Google Chrome (não o Brave), e o script instala o Chrome se ele não estiver no PC.
-- A #47 (Claude Art Skill) ficou de fora porque o repositório não está mais público.
-- Com centenas de skills, o Claude Code corta parte das descrições para caberem no contexto. Use `/skill-doctor` para ver quais pesam e quais você não usa.
+- Baixa só as pastas das skills (sparse checkout), não o repositório inteiro, e tenta de novo uma vez se o download falhar.
+- Confere o cabeçalho (`name:` e `description:`) de cada `SKILL.md` instalada e avisa se alguma vier quebrada.
+- Se você já tiver uma skill com o mesmo nome, a sua não é sobrescrita: a nova entra com o prefixo do autor, na pasta e no `name:`.
+- Ao atualizar, o `.env` de cada skill é mantido (por exemplo a `ELEVENLABS_API_KEY` do video-use).
+- Plugins e programas que já estavam no PC antes não são removidos pelo modo 6.
+- Tudo vem da versão atual de cada repositório, sem versão travada: instale só fontes em que você confia.
+- Se o download de uma fonte falhar, as skills antigas dela ficam como estavam. Nos modos 1 e 2, o que saiu do catálogo é apagado; no modo 3, nada é apagado.
+- Itens que dependem de um programa ausente (Claude Code, npx, winget) são pulados e aparecem em "Para tudo funcionar" no fim, com o comando para resolver.
+- Com centenas de skills, o Claude Code corta parte das descrições para caberem no contexto. O modo 4 mostra quais pesam mais.
 
+### Sem menu (automação)
+
+Defina `BS_MODO` (1 a 6) antes de rodar. No modo 3, `BS_CATEGORIAS` recebe os números das categorias, por exemplo `set BS_CATEGORIAS=5,6`. O GitHub Actions deste repositório roda o modo 5 a cada push e toda segunda-feira, para avisar quando algum repositório do catálogo muda de lugar.
