@@ -285,8 +285,12 @@ function Clonar([string]$repo, [string[]]$padroes, [string]$dir) {
         } else {
             git -c core.longpaths=true clone --quiet --depth 1 --filter=blob:none --sparse $url $dir 2>&1 | Out-Null
             if ($LASTEXITCODE -eq 0) {
-                # padrões pela entrada padrão: assim nenhum shell expande o * antes do git
-                $padroes | git -C $dir -c core.longpaths=true sparse-checkout set --no-cone --stdin 2>&1 | Out-Null
+                # Liga o modo sem cone e grava os padrões direto no arquivo do git (UTF-8 sem
+                # BOM, LF): por argumento, o PowerShell do Linux expande o *; pela entrada
+                # padrão, o Windows PowerShell 5.1 põe um BOM na primeira linha.
+                git -C $dir sparse-checkout set --no-cone '/LICENSE' 2>&1 | Out-Null
+                [IO.File]::WriteAllText((Join-Path $dir '.git/info/sparse-checkout'), (($padroes -join "`n") + "`n"))
+                git -C $dir -c core.longpaths=true sparse-checkout reapply 2>&1 | Out-Null
                 if ($LASTEXITCODE -eq 0) { return $true }
             }
         }
