@@ -191,6 +191,9 @@ As skills vão para `%USERPROFILE%\.claude\skills\`. Rodar de novo **atualiza** 
 - Baixa só as pastas das skills (sparse checkout), não o repositório inteiro, e tenta de novo uma vez se o download falhar.
 - Confere o cabeçalho (`name:` e `description:`) de cada `SKILL.md` instalada e avisa se alguma vier quebrada.
 - Se você já tiver uma skill com o mesmo nome, a sua não é sobrescrita: a nova entra com o prefixo do autor, na pasta e no `name:`.
+- Ao atualizar, o `.env` de cada skill é mantido (por exemplo a `ELEVENLABS_API_KEY` do video-use).
+- Plugins e programas que já estavam no PC antes não são removidos pelo modo 6.
+- Tudo vem da versão atual de cada repositório, sem versão travada: instale só fontes em que você confia.
 - Se o download de uma fonte falhar, as skills antigas dela ficam como estavam. Nos modos 1 e 2, o que saiu do catálogo é apagado; no modo 3, nada é apagado.
 - Itens que dependem de um programa ausente (Claude Code, npx, winget) são pulados e aparecem em "Para tudo funcionar" no fim, com o comando para resolver.
 - Com centenas de skills, o Claude Code corta parte das descrições para caberem no contexto. O modo 4 mostra quais pesam mais.
