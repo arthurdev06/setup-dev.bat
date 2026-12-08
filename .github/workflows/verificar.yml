@@ -1,0 +1,58 @@
+name: Verificar scripts
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # toda segunda: avisa se algum repositório do catálogo mudou de lugar
+    - cron: '17 9 * * 1'
+
+jobs:
+  sintaxe:
+    name: Sintaxe (Windows PowerShell 5.1)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: PowerShell embutido nos .bat
+        shell: powershell
+        run: |
+          $erros = 0
+          foreach ($f in Get-ChildItem -Filter *.bat) {
+            $t = [IO.File]::ReadAllText($f.FullName, [Text.Encoding]::UTF8)
+            $i = $t.LastIndexOf('#' + '#PS-INICIO')
+            if ($i -lt 0) { Write-Host "::error file=$($f.Name)::sem o marcador PS-INICIO"; $erros++; continue }
+            $tokens = $null; $falhas = $null
+            [void][Management.Automation.Language.Parser]::ParseInput($t.Substring($i), [ref]$tokens, [ref]$falhas)
+            if ($falhas) {
+              foreach ($e in $falhas) { Write-Host "::error file=$($f.Name)::$($e.Message) (linha $($e.Extent.StartLineNumber) do bloco PowerShell)" }
+              $erros++
+            } else { Write-Host "$($f.Name): ok" }
+          }
+          exit $erros
+
+      - name: Cabeçalho das skills deste repositório
+        shell: powershell
+        run: |
+          $erros = 0
+          foreach ($s in Get-ChildItem -Path skills -Filter SKILL.md -Recurse) {
+            $l = Get-Content -LiteralPath $s.FullName -Encoding UTF8 -TotalCount 10
+            $ok = ($l[0] -eq '---') -and ($l -match '^name:\s*\S') -and ($l -match '^description:\s*\S')
+            if ($ok) { Write-Host "$($s.FullName): ok" } else { Write-Host "::error file=$($s.FullName)::falta --- / name: / description:"; $erros++ }
+          }
+          exit $erros
+
+  catalogo:
+    name: Catálogo do baixar-skills.bat
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Checar todos os repositórios, caminhos e plugins
+        shell: cmd
+        env:
+          BS_MODO: '5'
+          BS_LOCAL: ${{ github.workspace }}
+        run: call baixar-skills.bat
