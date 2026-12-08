@@ -1,0 +1,27 @@
+name: Teste local (temporario)
+on:
+  push:
+    branches: [teste-windows-local]
+jobs:
+  instalar:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        bat: [baixar-skills, setup-dev, limpar-cache]
+    steps:
+      - name: Baixar pelo Raw do GitHub, como o usuario
+        shell: pwsh
+        run: Invoke-WebRequest "https://raw.githubusercontent.com/arthurdev06/setup-dev.bat/b06d8cd5c22a0f0e9b588a01bd5a4052ec3563b4/${{ matrix.bat }}.bat" -OutFile teste.bat; (Get-Content teste.bat -Raw) -match "`r`n"
+      - name: baixar-skills pelo menu (digita 2)
+        if: matrix.bat == 'baixar-skills'
+        shell: cmd
+        run: |
+          (echo 2& echo.& echo.) | teste.bat
+          echo SAIDA=%errorlevel%
+      - name: setup-dev e limpar-cache chegam a abrir (sem rodar)
+        if: matrix.bat != 'baixar-skills'
+        shell: pwsh
+        run: |
+          $t = [IO.File]::ReadAllText("$PWD\teste.bat",[Text.Encoding]::UTF8); $i=$t.LastIndexOf('#'+'#PS-INICIO'); $e=$null; $k=$null
+          [void][Management.Automation.Language.Parser]::ParseInput($t.Substring($i),[ref]$k,[ref]$e); "erros: $($e.Count)"; if ($e) { exit 1 }
