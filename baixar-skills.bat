@@ -5,10 +5,8 @@ title Baixar Claude Skills
 set "SELF=%~f0"
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$t=[IO.File]::ReadAllText($env:SELF,[Text.Encoding]::UTF8); $m='#'+'#PS-INICIO'; $i=$t.LastIndexOf($m); Invoke-Expression $t.Substring($i)"
 set "RC=%errorlevel%"
-if not defined BS_MODO (
-    echo.
-    pause
-)
+if not defined BS_MODO echo.
+if not defined BS_MODO pause
 exit /b %RC%
 
 ##PS-INICIO
