@@ -77,7 +77,9 @@ $Catalogo = @(
     @{ Nome='PAUL (comandos /paul)'; Cat='plan'; Tipo='npx'; Pacote='paul-framework'; Args=@('--global'); Fonte='Asimov #13' }
 
     # --- Código, testes e segurança ---
-    @{ Nome='Grill Me, Git Guardrails, Improve Codebase Architecture'; Cat='code'; Tipo='skill'; Repo='mattpocock/skills'; Inc=@('skills/productivity/grill-me', 'skills/misc/git-guardrails-claude-code', 'skills/engineering/improve-codebase-architecture'); Fonte='Asimov #04,05,17' }
+    @{ Nome='Matt Pocock: Skills for Real Engineers (Grill Me, TDD, Code Review, Git Guardrails...)'; Cat='code'; Tipo='skill'; Repo='mattpocock/skills'; Inc=@('skills/engineering/*', 'skills/productivity/*', 'skills/misc/git-guardrails-claude-code', 'skills/misc/setup-pre-commit'); Fonte='Asimov #04,05,17; @maxcarrau.ia' }
+    @{ Nome='Security Audit da Cloudflare (caça falhas de segurança no seu código)'; Cat='code'; Tipo='skill'; Repo='cloudflare/security-audit-skill'; Inc=@('skills/security-audit'); Requer=@('node'); Fonte='@maxcarrau.ia' }
+    @{ Nome='Ponytail (modo "dev sênior preguiçoso": a solução mais simples que funciona)'; Cat='code'; Tipo='plugin'; Repo='DietrichGebert/ponytail'; Id='ponytail@ponytail'; Fonte='@maxcarrau.ia'; Obs='fica ligado em todo código; /ponytail-help mostra os níveis' }
     @{ Nome='Claude Code Kit'; Cat='code'; Tipo='skill'; Repo='blencorp/claude-code-kit'; Inc=@('cli/core/skills/*', 'cli/kits/*/skills/*'); Fonte='Asimov #15' }
     @{ Nome='Playwright Skill'; Cat='code'; Tipo='skill'; Repo='lackeyjb/playwright-skill'; Inc=@('skills/playwright-skill'); Fonte='Asimov #28' }
     @{ Nome='Firecrawl'; Cat='code'; Tipo='skill'; Repo='firecrawl/cli'; Inc=@('skills/firecrawl-agent'); Fonte='Asimov #41'; Obs='precisa de conta/API key do Firecrawl' }
@@ -92,7 +94,8 @@ $Catalogo = @(
     # --- Design e front-end ---
     @{ Nome='Vercel: Web Design, React Best Practices, Composition'; Cat='design'; Tipo='skill'; Repo='vercel-labs/agent-skills'; Inc=@('skills/web-design-guidelines', 'skills/react-best-practices', 'skills/composition-patterns'); Fonte='Asimov #19-21' }
     @{ Nome='UI UX Pro Max'; Cat='design'; Tipo='skill'; Repo='nextlevelbuilder/ui-ux-pro-max-skill'; Inc=@('.claude/skills/*'); Fonte='Asimov #22' }
-    @{ Nome='Impeccable'; Cat='design'; Tipo='skill'; Repo='pbakaus/impeccable'; Inc=@('.claude/skills/impeccable'); Fonte='Asimov #23' }
+    @{ Nome='Impeccable'; Cat='design'; Tipo='skill'; Repo='pbakaus/impeccable'; Inc=@('.claude/skills/impeccable'); Fonte='Asimov #23; @maxcarrau.ia' }
+    @{ Nome='Hallmark (design sem cara de IA, com checagens)'; Cat='design'; Tipo='skill'; Repo='Nutlope/hallmark'; Inc=@('skills/hallmark'); Fonte='@maxcarrau.ia' }
     @{ Nome='Taste Skill (sites com cara de estúdio)'; Cat='design'; Tipo='skill'; Repo='Leonxlnx/taste-skill'; Inc=@('skills/taste-skill'); Fonte='@spotdesignn' }
     @{ Nome='Unslop (tira a cara de "feito por IA" do app)'; Cat='design'; Tipo='skill'; Repo='heydamir/unslop'; Inc=@('skills/unslop'); Fonte='@artem.novitckii' }
 

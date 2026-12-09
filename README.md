@@ -123,7 +123,9 @@ As skills vão para `%USERPROFILE%\.claude\skills\`. Rodar de novo **atualiza** 
 
 | Item | Origem | Indicação |
 | --- | --- | --- |
-| Grill Me, Git Guardrails, Improve Codebase Architecture | mattpocock/skills | Asimov #04, 05, 17 |
+| Matt Pocock, *Skills for Real Engineers*: Grill Me, TDD, Code Review, Diagnosing Bugs, To Spec, Git Guardrails... (sem as que ele marca como "in-progress") | mattpocock/skills | Asimov #04, 05, 17; @maxcarrau.ia |
+| Security Audit: procura falhas de segurança no seu código | cloudflare/security-audit-skill | @maxcarrau.ia |
+| Ponytail, plugin: modo "dev sênior preguiçoso", sempre ligado (`/ponytail-help`) | DietrichGebert/ponytail | @maxcarrau.ia |
 | Claude Code Kit | blencorp/claude-code-kit | Asimov #15 |
 | Playwright Skill | lackeyjb/playwright-skill | Asimov #28 |
 | Firecrawl (precisa de API key) | firecrawl/cli | Asimov #41 |
@@ -139,7 +141,8 @@ As skills vão para `%USERPROFILE%\.claude\skills\`. Rodar de novo **atualiza** 
 | --- | --- | --- |
 | Web Design Guidelines, React Best Practices, Composition | vercel-labs/agent-skills | Asimov #19-21 |
 | UI UX Pro Max | nextlevelbuilder/ui-ux-pro-max-skill | Asimov #22 |
-| Impeccable | pbakaus/impeccable | Asimov #23 |
+| Impeccable | pbakaus/impeccable | Asimov #23; @maxcarrau.ia |
+| Hallmark: design sem cara de IA, com checagens | Nutlope/hallmark | @maxcarrau.ia |
 | Taste Skill: sites com cara de estúdio | Leonxlnx/taste-skill | @spotdesignn |
 | Unslop: tira a cara de "feito por IA" do app | heydamir/unslop | @artem.novitckii |
 
