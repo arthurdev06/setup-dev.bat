@@ -164,6 +164,7 @@ As skills vão para `%USERPROFILE%\.claude\skills\`. Rodar de novo **atualiza** 
 | rea-video, plugin: desmonta vídeo viral cena por cena | JuneYaooo/rea-video | @gestordeaudiencia |
 | Reanimate: copia animações quadro a quadro (precisa de Bun; o autor não testou no Windows) | NiazMorshed2007/reanimate | @gestordeaudiencia |
 | ElevenLabs: narração, transcrição, efeitos sonoros, música, dublagem (precisa de API key) | elevenlabs/skills | @gestordeaudiencia |
+| Claude Video, plugin (`/watch`): o Claude assiste vídeos do YouTube e outros sites, com quadros e transcrição. Instala yt-dlp e Deno se faltarem | bradautomates/claude-video | pedido do Arthur |
 | Brag, plugin: vídeo de lançamento do que você construiu | latent-spaces/brag | @artem.novitckii |
 | *Nicho:* Music Creation | bitwize-music-studio/claude-ai-music-skills | Asimov #46 |
 
