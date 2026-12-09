@@ -111,6 +111,7 @@ $Catalogo = @(
     @{ Nome='rea-video (desmonta vídeo viral cena por cena)'; Cat='video'; Tipo='plugin'; Repo='JuneYaooo/rea-video'; Id='rea-video@rea-video'; Requer=@('ffmpeg'); Fonte='@gestordeaudiencia' }
     @{ Nome='Reanimate (copia animações quadro a quadro)'; Cat='video'; Tipo='skill'; Repo='NiazMorshed2007/reanimate'; Inc=@('skills/reanimate'); Requer=@('bun'); Fonte='@gestordeaudiencia'; Obs='o autor ainda não testou no Windows' }
     @{ Nome='ElevenLabs (narração, efeitos sonoros, música, transcrição)'; Cat='video'; Tipo='skill'; Repo='elevenlabs/skills'; Inc=@('text-to-speech', 'speech-to-text', 'sound-effects', 'music', 'dubbing', 'voice-changer', 'voice-isolator', 'setup-api-key'); Fonte='@gestordeaudiencia'; Obs='precisa de API key da ElevenLabs (ELEVENLABS_API_KEY)' }
+    @{ Nome='Claude Video (/watch: o Claude assiste vídeos do YouTube e outros)'; Cat='video'; Tipo='plugin'; Repo='bradautomates/claude-video'; Id='watch@claude-video'; Requer=@('python', 'ffmpeg'); Fonte='pedido do Arthur'; Obs='use no Claude Code: /watch <link do vídeo> e a pergunta'; Depois={ param($alvo) Preparar-ClaudeVideo } }
     @{ Nome='Brag (vídeo de lançamento do que você construiu)'; Cat='video'; Tipo='plugin'; Repo='latent-spaces/brag'; Id='brag@brag'; Fonte='@artem.novitckii' }
     @{ Nome='Music Creation'; Cat='video'; Tipo='skill'; Repo='bitwize-music-studio/claude-ai-music-skills'; Inc=@('skills/*'); Nicho=$true; Fonte='Asimov #46' }
 
@@ -179,6 +180,9 @@ $ComoInstalar = @{
     uv     = 'rode o setup-dev.bat (ou: winget install astral-sh.uv)'
     ffmpeg = 'rode o setup-dev.bat (ou: winget install Gyan.FFmpeg)'
     bun    = 'rode o setup-dev.bat (ou: winget install Oven-sh.Bun)'
+    python = 'rode o setup-dev.bat (instala o Python pelo uv)'
+    'yt-dlp' = 'rode o setup-dev.bat (ou: winget install yt-dlp.yt-dlp)'
+    deno   = 'winget install DenoLand.Deno (o yt-dlp usa para o YouTube)'
     winget = 'atualize o "Instalador de Aplicativo" pela Microsoft Store'
 }
 
@@ -374,6 +378,19 @@ function Preparar-VideoUse([string]$alvo) {
     }
 }
 
+# O /watch baixa com yt-dlp, que precisa do Deno para o YouTube; instala os dois se faltarem
+function Preparar-ClaudeVideo {
+    foreach ($p in @(@{ Cmd = 'yt-dlp'; Id = 'yt-dlp.yt-dlp' }, @{ Cmd = 'deno'; Id = 'DenoLand.Deno' })) {
+        if (Tem $p.Cmd) { continue }
+        if (Tem 'winget') {
+            Cinza "Instalando $($p.Cmd), que o /watch usa..."
+            winget install --id $p.Id -e --source winget --accept-package-agreements --accept-source-agreements --silent | Out-Host
+            Atualizar-Path
+        }
+        if (-not (Tem $p.Cmd)) { $script:Pendencias += "Claude Video: falta $($p.Cmd) — $($ComoInstalar[$p.Cmd])" }
+    }
+}
+
 function Ativar-Rtk {
     Atualizar-Path
     if (Tem 'rtk') {
@@ -506,7 +523,7 @@ function Instalar-Winget($item) {
 # =====================================================================
 function Diagnosticar {
     Titulo 'Programas que as skills usam'
-    foreach ($c in @('git', 'node', 'npx', 'claude', 'uv', 'ffmpeg', 'bun', 'winget', 'rtk')) {
+    foreach ($c in @('git', 'node', 'npx', 'claude', 'uv', 'python', 'ffmpeg', 'yt-dlp', 'deno', 'bun', 'winget', 'rtk')) {
         if (Tem $c) { Ok $c }
         elseif ($ComoInstalar.ContainsKey($c)) { Aviso "$c  — falta: $($ComoInstalar[$c])" }
         else { Aviso "$c  — não encontrado" }
