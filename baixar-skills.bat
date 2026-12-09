@@ -83,6 +83,7 @@ $Catalogo = @(
     @{ Nome='SkillSpector da NVIDIA (programa que procura falhas de segurança em skills)'; Cat='code'; Tipo='uvtool'; Pacote='skillspector'; Comando='skillspector'; Args=@('--python', '3.12'); Repo='NVIDIA/SkillSpector'; Fonte='@99hud' }
     @{ Nome='Skill Inspector (o Claude usa o SkillSpector para revisar uma skill antes de instalar)'; Cat='code'; Tipo='skill'; Repo='NVIDIA/SkillSpector'; Inc=@('skills/skill-inspector'); Fonte='@99hud' }
     @{ Nome='Ponytail (modo "dev sênior preguiçoso": a solução mais simples que funciona)'; Cat='code'; Tipo='plugin'; Repo='DietrichGebert/ponytail'; Id='ponytail@ponytail'; Fonte='@maxcarrau.ia'; Obs='fica ligado em todo código; /ponytail-help mostra os níveis' }
+    @{ Nome='Caldo: Untangle Codebase (organiza o código para o Claude) e Prune Tests'; Cat='code'; Tipo='skill'; Repo='caldoai/skills'; Inc=@('skills/untangle-codebase', 'skills/prune-tests'); Fonte='pedido do Arthur' }
     @{ Nome='Claude Code Kit'; Cat='code'; Tipo='skill'; Repo='blencorp/claude-code-kit'; Inc=@('cli/core/skills/*', 'cli/kits/*/skills/*'); Fonte='Asimov #15' }
     @{ Nome='Playwright Skill'; Cat='code'; Tipo='skill'; Repo='lackeyjb/playwright-skill'; Inc=@('skills/playwright-skill'); Fonte='Asimov #28' }
     @{ Nome='Firecrawl'; Cat='code'; Tipo='skill'; Repo='firecrawl/cli'; Inc=@('skills/firecrawl-agent'); Fonte='Asimov #41'; Obs='precisa de conta/API key do Firecrawl' }
