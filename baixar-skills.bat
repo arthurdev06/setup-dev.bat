@@ -51,6 +51,7 @@ $Categorias = [ordered]@{
 #          plugin = claude plugin marketplace add + install (Id = plugin@marketplace)
 #          npx    = instalador oficial via npx
 #          winget = programa do Windows
+#          uvtool = programa de linha de comando em Python (uv tool install)
 #   Nicho  = fica de fora no modo Recomendado
 #   Requer = programas que a skill usa para funcionar (só avisa se faltar)
 #   Depois = passo extra depois de instalar
@@ -79,6 +80,8 @@ $Catalogo = @(
     # --- Código, testes e segurança ---
     @{ Nome='Matt Pocock: Skills for Real Engineers (Grill Me, TDD, Code Review, Git Guardrails...)'; Cat='code'; Tipo='skill'; Repo='mattpocock/skills'; Inc=@('skills/engineering/*', 'skills/productivity/*', 'skills/misc/git-guardrails-claude-code', 'skills/misc/setup-pre-commit'); Fonte='Asimov #04,05,17; @maxcarrau.ia' }
     @{ Nome='Security Audit da Cloudflare (caça falhas de segurança no seu código)'; Cat='code'; Tipo='skill'; Repo='cloudflare/security-audit-skill'; Inc=@('skills/security-audit'); Requer=@('node'); Fonte='@maxcarrau.ia' }
+    @{ Nome='SkillSpector da NVIDIA (programa que procura falhas de segurança em skills)'; Cat='code'; Tipo='uvtool'; Pacote='skillspector'; Comando='skillspector'; Args=@('--python', '3.12'); Repo='NVIDIA/SkillSpector'; Fonte='@99hud' }
+    @{ Nome='Skill Inspector (o Claude usa o SkillSpector para revisar uma skill antes de instalar)'; Cat='code'; Tipo='skill'; Repo='NVIDIA/SkillSpector'; Inc=@('skills/skill-inspector'); Fonte='@99hud' }
     @{ Nome='Ponytail (modo "dev sênior preguiçoso": a solução mais simples que funciona)'; Cat='code'; Tipo='plugin'; Repo='DietrichGebert/ponytail'; Id='ponytail@ponytail'; Fonte='@maxcarrau.ia'; Obs='fica ligado em todo código; /ponytail-help mostra os níveis' }
     @{ Nome='Claude Code Kit'; Cat='code'; Tipo='skill'; Repo='blencorp/claude-code-kit'; Inc=@('cli/core/skills/*', 'cli/kits/*/skills/*'); Fonte='Asimov #15' }
     @{ Nome='Playwright Skill'; Cat='code'; Tipo='skill'; Repo='lackeyjb/playwright-skill'; Inc=@('skills/playwright-skill'); Fonte='Asimov #28' }
@@ -119,6 +122,7 @@ $Catalogo = @(
     @{ Nome='Music Creation'; Cat='video'; Tipo='skill'; Repo='bitwize-music-studio/claude-ai-music-skills'; Inc=@('skills/*'); Nicho=$true; Fonte='Asimov #46' }
 
     # --- Memória, notas e economia de tokens ---
+    @{ Nome='Agent Reach (o Claude lê e pesquisa YouTube, Reddit, X, GitHub... sem API paga)'; Cat='memoria'; Tipo='uvtool'; Pacote='https://github.com/Panniantong/Agent-Reach/releases/latest/download/agent-reach.zip'; Ferramenta='agent-reach'; Comando='agent-reach'; Repo='Panniantong/Agent-Reach'; Fonte='@99hud'; Obs='para ligar mais sites, peça ao Claude: adiciona o canal X no Agent Reach'; Depois={ param($alvo) Configurar-AgentReach } }
     @{ Nome='Obsidian Skills oficiais (Markdown, Bases, Canvas, CLI)'; Cat='memoria'; Tipo='skill'; Repo='obsidianmd/obsidian-skills'; Inc=@('plugins/obsidian/skills/*'); Fonte='@artem.novitckii' }
     @{ Nome='Claude-Mem (lembra das sessões anteriores, /mem-search)'; Cat='memoria'; Tipo='plugin'; Repo='thedotmack/claude-mem'; Id='claude-mem@thedotmack'; Fonte='@spotdesignn; @artem.novitckii' }
     @{ Nome='Context Mode (arquivos pesados processados fora do chat)'; Cat='memoria'; Tipo='plugin'; Repo='mksglu/context-mode'; Id='context-mode@context-mode'; Fonte='@spotdesignn' }
@@ -129,6 +133,7 @@ $Catalogo = @(
 $ForaDoPacote = @(
     '#47 Claude Art Skill: o repositório não está mais público no GitHub.'
     'get-brolls (@gestordeaudiencia): software fechado; o acesso é pela Comunidade dos Engenheiros de Vídeo.'
+    'FreeLLMAPI (@99hud): não é skill; troca o modelo do Claude Code por modelos grátis de outras empresas.'
     'Claude no Chrome (@spotdesignn): é a extensão oficial do navegador, não uma skill. Instale pela Chrome Web Store.'
 )
 
@@ -170,6 +175,7 @@ function Requisitos-Faltando($item) {
         'plugin' { if (-not (Tem 'claude')) { $faltam += 'claude' } }
         'npx'    { if (-not (Tem 'npx'))    { $faltam += 'npx' } }
         'winget' { if (-not (Tem 'winget')) { $faltam += 'winget' } }
+        'uvtool' { if (-not (Tem 'uv'))     { $faltam += 'uv' } }
     }
     foreach ($r in @($item.Requer)) { if ($r -and -not (Tem $r)) { $faltam += $r } }
     return $faltam
@@ -186,16 +192,18 @@ $ComoInstalar = @{
     python = 'rode o setup-dev.bat (instala o Python pelo uv)'
     'yt-dlp' = 'rode o setup-dev.bat (ou: winget install yt-dlp.yt-dlp)'
     deno   = 'winget install DenoLand.Deno (o yt-dlp usa para o YouTube)'
+    skillspector = 'escolha a categoria Código no modo 3 (instala pelo uv)'
+    'agent-reach' = 'escolha a categoria Memória no modo 3 (instala pelo uv)'
     winget = 'atualize o "Instalador de Aplicativo" pela Microsoft Store'
 }
 
 # ---------------------------------------------------------------------
 # Manifesto: o que este script instalou
-#   skill:<pasta>|<repo>   plugin:<id>   npx:<pacote>   winget:<id>
+#   skill:<pasta>|<repo>   plugin:<id>   npx:<pacote>   winget:<id>   uvtool:<nome>
 #   Linhas sem prefixo vêm da versão antiga do script (só skills).
 # ---------------------------------------------------------------------
 function Ler-Manifesto {
-    $m = @{ Skills = @(); Plugins = @(); Npx = @(); Winget = @(); Antigo = $false }
+    $m = @{ Skills = @(); Plugins = @(); Npx = @(); Winget = @(); UvTool = @(); Antigo = $false }
     if (-not (Test-Path -LiteralPath $Manifesto)) { return $m }
     foreach ($l in (Get-Content -LiteralPath $Manifesto -Encoding UTF8)) {
         $l = $l.Trim()
@@ -204,6 +212,7 @@ function Ler-Manifesto {
         elseif ($l -match '^plugin:(.+)$')     { $m.Plugins += $Matches[1] }
         elseif ($l -match '^npx:(.+)$')        { $m.Npx += $Matches[1] }
         elseif ($l -match '^winget:(.+)$')     { $m.Winget += $Matches[1] }
+        elseif ($l -match '^uvtool:(.+)$')     { $m.UvTool += $Matches[1] }
         else { $m.Skills += @{ Nome = $l; Repo = '' }; $m.Antigo = $true }
     }
     # Manifesto da versão antiga: ela instalava os plugins "Legado" e o GSD sem anotar.
@@ -220,6 +229,7 @@ function Salvar-Manifesto($m) {
     $linhas += $m.Plugins | Sort-Object -Unique | ForEach-Object { "plugin:$_" }
     $linhas += $m.Npx     | Sort-Object -Unique | ForEach-Object { "npx:$_" }
     $linhas += $m.Winget  | Sort-Object -Unique | ForEach-Object { "winget:$_" }
+    $linhas += $m.UvTool  | Sort-Object -Unique | ForEach-Object { "uvtool:$_" }
     Set-Content -LiteralPath $Manifesto -Value $linhas -Encoding UTF8
 }
 
@@ -529,12 +539,39 @@ function Instalar-Winget($item) {
     return $true
 }
 
+function Instalar-UvTool($item) {
+    $nome = if ($item.Ferramenta) { $item.Ferramenta } else { $item.Pacote }
+    $jaTinha = Tem $item.Comando
+    # --force reinstala na versão mais nova quando já existe
+    if (-not (Rodar 'uv' (@('tool', 'install', '--force') + @($item.Args | Where-Object { $_ }) + @($item.Pacote)))) {
+        $script:Falhas += "$($item.Nome) (rode: uv tool install $($item.Pacote))"
+        return $false
+    }
+    Atualizar-Path
+    if (-not (Tem $item.Comando)) {
+        uv tool update-shell 2>&1 | Out-Null
+        $script:Pendencias += "$($item.Nome): abra um terminal novo para o comando $($item.Comando) aparecer"
+    }
+    Ok $nome
+    if (-not $jaTinha) { $script:Manif.UvTool += $nome }
+    Salvar-Progresso
+    if ($item.Depois) { & $item.Depois $null }
+    return $true
+}
+
+function Configurar-AgentReach {
+    if (-not (Tem 'agent-reach')) { $script:Pendencias += 'Agent Reach: num terminal novo, rode "agent-reach setup"'; return }
+    Cinza 'Ligando os canais padrão e instalando a skill do Agent Reach (agent-reach setup)...'
+    agent-reach setup 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) { $script:Pendencias += 'Agent Reach: o "agent-reach setup" falhou; rode-o num terminal para ver o motivo' }
+}
+
 # =====================================================================
 # Modo 4: diagnóstico do que está no PC
 # =====================================================================
 function Diagnosticar {
     Titulo 'Programas que as skills usam'
-    foreach ($c in @('git', 'node', 'npx', 'claude', 'uv', 'python', 'ffmpeg', 'yt-dlp', 'deno', 'bun', 'winget', 'rtk')) {
+    foreach ($c in @('git', 'node', 'npx', 'claude', 'uv', 'python', 'ffmpeg', 'yt-dlp', 'deno', 'bun', 'winget', 'rtk', 'agent-reach', 'skillspector')) {
         if (Tem $c) { Ok $c }
         elseif ($ComoInstalar.ContainsKey($c)) { Aviso "$c  — falta: $($ComoInstalar[$c])" }
         else { Aviso "$c  — não encontrado" }
@@ -570,6 +607,38 @@ function Diagnosticar {
     if (Tem 'claude') {
         Titulo 'Plugins do Claude Code'
         claude plugin list 2>&1 | Out-Host
+    }
+
+    if (Tem 'skillspector') {
+        $r = if ($env:BS_MODO) { $env:BS_SKILLSPECTOR } else { Read-Host 'Procurar falhas de segurança em todas as skills com o SkillSpector? Leva alguns minutos (s/N)' }
+        if ($r -match '^[sS]') {
+            Titulo 'SkillSpector (análise estática, sem gastar API)'
+            $relatorio = Join-Path $Casa 'skillspector-relatorio.json'
+            Cinza 'Analisando... (o relatório completo vai para skillspector-relatorio.json na sua pasta de usuário)'
+            skillspector scan $Destino --recursive --max-skills 1000 --no-llm --format json --output $relatorio 2>&1 | Out-Null
+            try { $rel = Get-Content -LiteralPath $relatorio -Raw -Encoding UTF8 | ConvertFrom-Json } catch { $rel = $null }
+            if (-not $rel -or -not $rel.skills) {
+                Aviso 'O SkillSpector não gerou o relatório. Rode no terminal para ver o erro:'
+                Cinza "skillspector scan `"$Destino`" --recursive --no-llm"
+            } else {
+                $todas = @($rel.skills)
+                foreach ($nivel in @('CRITICAL', 'HIGH', 'MEDIUM', 'LOW')) {
+                    $n = @($todas | Where-Object { $_.risk_severity -eq $nivel }).Count
+                    if ($n) { Cinza ("{0,-9} {1} skills" -f $nivel, $n) }
+                }
+                if ($rel.skills_omitted) { Aviso "$($rel.skills_omitted) skills ficaram fora da análise (limite do SkillSpector)." }
+                $risco = @($todas | Where-Object { $_.risk_severity -in @('CRITICAL', 'HIGH') } | Sort-Object risk_score -Descending)
+                if ($risco.Count) {
+                    Write-Host ''
+                    Write-Host '  Para revisar (risco alto ou crítico):' -ForegroundColor Yellow
+                    foreach ($k in $risco) { Aviso ("{0,3}/100  {1}  ({2} achados)" -f $k.risk_score, $k.name, $k.finding_count) }
+                    Cinza 'Risco alto não quer dizer malicioso: skills que rodam comandos ou leem arquivos também pontuam.'
+                    Cinza 'Para uma skill, peça ao Claude: "usa o skill-inspector na skill <nome>".'
+                } else { Ok 'Nenhuma skill com risco alto ou crítico.' }
+            }
+        }
+    } else {
+        Cinza 'Dica: com o SkillSpector instalado (categoria Código), este modo também procura falhas de segurança nas skills.'
     }
 }
 
@@ -622,6 +691,10 @@ function Checar-Catalogo {
                     if ($LASTEXITCODE -eq 0) { Ok "$rotulo  (sem winget aqui; repositório $($item.Repo) existe)" } else { $ruins += "$rotulo  -> repositório $($item.Repo) não existe"; Erro $rotulo }
                 }
             }
+            'uvtool' {
+                git ls-remote --exit-code "https://github.com/$($item.Repo).git" HEAD 2>&1 | Out-Null
+                if ($LASTEXITCODE -eq 0) { Ok "$rotulo  (repositório $($item.Repo) existe)" } else { $ruins += "$rotulo  -> repositório $($item.Repo) não existe"; Erro $rotulo }
+            }
         }
     }
     Remove-Item -LiteralPath $Tmp -Recurse -Force -ErrorAction SilentlyContinue
@@ -641,7 +714,7 @@ function Remover-Tudo {
     Titulo 'Removendo o que este script instalou'
     $m = Ler-Manifesto
     # O que não sair agora continua no manifesto, para tentar de novo depois
-    $resta = @{ Skills = @(); Plugins = @(); Npx = @(); Winget = @() }
+    $resta = @{ Skills = @(); Plugins = @(); Npx = @(); Winget = @(); UvTool = @() }
     $nSkills = 0; $nPlugins = 0
     foreach ($s in $m.Skills) {
         $alvo = Join-Path $Destino $s.Nome
@@ -671,7 +744,12 @@ function Remover-Tudo {
         winget uninstall --id $id -e --silent | Out-Host
         if ($LASTEXITCODE -ne 0) { $resta.Winget += $id }
     }
-    $sobrou = $resta.Skills.Count + $resta.Plugins.Count + $resta.Npx.Count + $resta.Winget.Count
+    foreach ($t in $m.UvTool) {
+        if (-not (Tem 'uv')) { $resta.UvTool += $t; continue }
+        Write-Host "-> Desinstalando $t" -ForegroundColor Yellow
+        if (-not (Rodar 'uv' @('tool', 'uninstall', $t))) { $resta.UvTool += $t }
+    }
+    $sobrou = $resta.Skills.Count + $resta.Plugins.Count + $resta.Npx.Count + $resta.Winget.Count + $resta.UvTool.Count
     if ($sobrou) { Salvar-Manifesto $resta }
     elseif (Test-Path -LiteralPath $Manifesto) { Remove-Item -LiteralPath $Manifesto -Force }
     Write-Host ''
@@ -766,7 +844,7 @@ $pular = @{}
 foreach ($item in $selecao) {
     $faltam = @(Requisitos-Faltando $item)
     if (-not $faltam.Count) { continue }
-    $instalador = @($faltam | Where-Object { $_ -in @('claude', 'npx', 'winget') })
+    $instalador = @($faltam | Where-Object { ($_ -in @('claude', 'npx', 'winget')) -or ($item.Tipo -eq 'uvtool' -and $_ -eq 'uv') })
     if ($instalador.Count) {
         $pular[$item.Nome] = $true
         $Pendencias += "$($item.Nome): falta $($instalador -join ', ') — $($ComoInstalar[$instalador[0]])"
@@ -818,6 +896,7 @@ foreach ($cat in $Categorias.Keys) {
             'plugin' { Instalar-Plugin $item }
             'npx'    { Instalar-Npx $item }
             'winget' { Instalar-Winget $item }
+            'uvtool' { Instalar-UvTool $item }
         }
         $ok = [bool]($ok | Select-Object -Last 1)
         if ($item.Tipo -eq 'skill') { if ($ok) { $ReposOk += $item.Repo } else { $ReposFalhos += $item.Repo } }
