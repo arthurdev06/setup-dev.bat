@@ -297,10 +297,10 @@ function Clonar([string]$repo, [string[]]$padroes, [string]$dir) {
         if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force }
         $url = "https://github.com/$repo.git"
         if (-not $padroes -or $padroes.Count -eq 0) {
-            git -c core.longpaths=true clone --quiet --depth 1 $url $dir 2>&1 | Out-Null
+            git -c core.longpaths=true -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=60 clone --quiet --depth 1 $url $dir 2>&1 | Out-Null
             if ($LASTEXITCODE -eq 0) { return $true }
         } else {
-            git -c core.longpaths=true clone --quiet --depth 1 --filter=blob:none --sparse $url $dir 2>&1 | Out-Null
+            git -c core.longpaths=true -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=60 clone --quiet --depth 1 --filter=blob:none --sparse $url $dir 2>&1 | Out-Null
             if ($LASTEXITCODE -eq 0) {
                 # Liga o modo sem cone e grava os padrões direto no arquivo do git (UTF-8 sem
                 # BOM, LF): por argumento, o PowerShell do Linux expande o *; pela entrada
@@ -457,8 +457,13 @@ function Instalar-Skill($item) {
             # Mantém o .env da versão anterior (chaves de API que você já colocou)
             $envAntigo = Join-Path $alvo '.env'
             if (Test-Path -LiteralPath $envAntigo) { Copy-Item -LiteralPath $envAntigo -Destination (Join-Path $novo '.env') -Force -ErrorAction Stop }
-            if (Test-Path -LiteralPath $alvo) { Remove-Item -LiteralPath $alvo -Recurse -Force -ErrorAction Stop }
-            Rename-Item -LiteralPath $novo -NewName $nome -ErrorAction Stop
+            # Troca: a antiga vira .velha, a nova assume o nome; se algo falhar, a antiga volta
+            $velha = Join-Path $Destino ".$nome.velha"
+            if (Test-Path -LiteralPath $velha) { Remove-Item -LiteralPath $velha -Recurse -Force -ErrorAction Stop }
+            if (Test-Path -LiteralPath $alvo) { Rename-Item -LiteralPath $alvo -NewName ".$nome.velha" -ErrorAction Stop }
+            try { Rename-Item -LiteralPath $novo -NewName $nome -ErrorAction Stop }
+            catch { if (Test-Path -LiteralPath $velha) { Rename-Item -LiteralPath $velha -NewName $nome -ErrorAction SilentlyContinue }; throw }
+            if (Test-Path -LiteralPath $velha) { Remove-Item -LiteralPath $velha -Recurse -Force -ErrorAction SilentlyContinue }
         } catch {
             Remove-Item -LiteralPath $novo -Recurse -Force -ErrorAction SilentlyContinue
             $script:Falhas += "$nome ($($item.Repo)): erro ao copiar: $($_.Exception.Message)"
@@ -472,6 +477,7 @@ function Instalar-Skill($item) {
         if ($problema) { $script:Avisos += "$nome : $problema (o Claude pode não reconhecer)"; Aviso "$nome  ($problema)" }
         else { Ok $nome }
         $script:InstaladasAgora += @{ Nome = $nome; Repo = $item.Repo }
+        Salvar-Progresso   # cada pasta copiada já entra no manifesto
         if ($item.Depois) { & $item.Depois $alvo }
     }
     return ($tudoCerto -and $achadas.Count -gt 0)
