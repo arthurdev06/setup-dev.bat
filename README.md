@@ -128,6 +128,7 @@ As skills vão para `%USERPROFILE%\.claude\skills\`. Rodar de novo **atualiza** 
 | SkillSpector da NVIDIA: programa que procura falhas de segurança em skills (instalado pelo uv; o modo 4 usa) | NVIDIA/SkillSpector | @99hud |
 | Skill Inspector: o Claude revisa uma skill com o SkillSpector antes de você instalar | NVIDIA/SkillSpector | @99hud |
 | Ponytail, plugin: modo "dev sênior preguiçoso", sempre ligado (`/ponytail-help`) | DietrichGebert/ponytail | @maxcarrau.ia |
+| Caldo: Untangle Codebase (organiza o código inteiro numa passada, para o Claude ler menos e quebrar menos) e Prune Tests (tira testes que não protegem nada) | caldoai/skills | pedido do Arthur |
 | Claude Code Kit | blencorp/claude-code-kit | Asimov #15 |
 | Playwright Skill | lackeyjb/playwright-skill | Asimov #28 |
 | Firecrawl (precisa de API key) | firecrawl/cli | Asimov #41 |
