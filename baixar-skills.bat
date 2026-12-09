@@ -486,6 +486,7 @@ function Instalar-Plugin($item) {
     Ok "plugin $($item.Id)"
     # Só anota como "instalado por este script" se não estava no PC antes
     if ($script:PluginsAntes -notcontains $item.Id) { $script:Manif.Plugins += $item.Id }
+    Salvar-Progresso   # anota antes do passo extra, que pode demorar
     if ($item.Depois) { & $item.Depois $null }
     return $true
 }
@@ -514,6 +515,7 @@ function Instalar-Winget($item) {
     }
     Ok $item.Id
     if (-not $jaTinha) { $script:Manif.Winget += $item.Id }
+    Salvar-Progresso   # anota antes do passo extra, que pode demorar
     if ($item.Depois) { & $item.Depois $null }
     return $true
 }
