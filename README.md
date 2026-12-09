@@ -85,7 +85,7 @@ Baixa e instala no **Claude Code do PC** as skills do guia *As 50 melhores Claud
    - **[1] Tudo**.
    - **[2] Recomendado**: tudo menos as de nicho (Trail of Bits, Axiom/iOS, Music e Jeff Allan).
    - **[3] Escolher**: só as categorias que você quiser. Soma ao que já está instalado, sem apagar nada.
-   - **[4] Diagnóstico**: mostra os programas que faltam, as skills com cabeçalho quebrado ou nome repetido, o peso das descrições e os plugins instalados.
+   - **[4] Diagnóstico**: mostra os programas que faltam, as skills com cabeçalho quebrado ou nome repetido, o peso das descrições e os plugins instalados. Com o SkillSpector instalado, também procura falhas de segurança em todas as skills e lista as de risco alto.
    - **[5] Checar catálogo**: testa se todos os repositórios, pastas e plugins ainda existem, sem instalar nada.
    - **[6] Remover**: apaga só o que o script instalou (skills, plugins, GSD e RTK).
 4. Feche e abra o `claude`.
@@ -123,7 +123,11 @@ As skills vão para `%USERPROFILE%\.claude\skills\`. Rodar de novo **atualiza** 
 
 | Item | Origem | Indicação |
 | --- | --- | --- |
-| Grill Me, Git Guardrails, Improve Codebase Architecture | mattpocock/skills | Asimov #04, 05, 17 |
+| Matt Pocock, *Skills for Real Engineers*: Grill Me, TDD, Code Review, Diagnosing Bugs, To Spec, Git Guardrails... (sem as que ele marca como "in-progress") | mattpocock/skills | Asimov #04, 05, 17; @maxcarrau.ia |
+| Security Audit: procura falhas de segurança no seu código | cloudflare/security-audit-skill | @maxcarrau.ia |
+| SkillSpector da NVIDIA: programa que procura falhas de segurança em skills (instalado pelo uv; o modo 4 usa) | NVIDIA/SkillSpector | @99hud |
+| Skill Inspector: o Claude revisa uma skill com o SkillSpector antes de você instalar | NVIDIA/SkillSpector | @99hud |
+| Ponytail, plugin: modo "dev sênior preguiçoso", sempre ligado (`/ponytail-help`) | DietrichGebert/ponytail | @maxcarrau.ia |
 | Claude Code Kit | blencorp/claude-code-kit | Asimov #15 |
 | Playwright Skill | lackeyjb/playwright-skill | Asimov #28 |
 | Firecrawl (precisa de API key) | firecrawl/cli | Asimov #41 |
@@ -139,7 +143,8 @@ As skills vão para `%USERPROFILE%\.claude\skills\`. Rodar de novo **atualiza** 
 | --- | --- | --- |
 | Web Design Guidelines, React Best Practices, Composition | vercel-labs/agent-skills | Asimov #19-21 |
 | UI UX Pro Max | nextlevelbuilder/ui-ux-pro-max-skill | Asimov #22 |
-| Impeccable | pbakaus/impeccable | Asimov #23 |
+| Impeccable | pbakaus/impeccable | Asimov #23; @maxcarrau.ia |
+| Hallmark: design sem cara de IA, com checagens | Nutlope/hallmark | @maxcarrau.ia |
 | Taste Skill: sites com cara de estúdio | Leonxlnx/taste-skill | @spotdesignn |
 | Unslop: tira a cara de "feito por IA" do app | heydamir/unslop | @artem.novitckii |
 
@@ -173,6 +178,7 @@ As skills vão para `%USERPROFILE%\.claude\skills\`. Rodar de novo **atualiza** 
 | Item | Origem | Indicação |
 | --- | --- | --- |
 | Obsidian Skills oficiais (Markdown, Bases, Canvas, CLI) | obsidianmd/obsidian-skills | @artem.novitckii |
+| Agent Reach: o Claude lê e pesquisa YouTube, Reddit, X, GitHub e outros sem API paga (instalado pelo uv + `agent-reach setup`) | Panniantong/Agent-Reach | @99hud |
 | Claude-Mem, plugin: lembra das sessões anteriores (`/mem-search`) | thedotmack/claude-mem | @spotdesignn; @artem.novitckii |
 | Context Mode, plugin: processa arquivos pesados fora do chat | mksglu/context-mode | @spotdesignn |
 | RTK: enxuga a saída dos comandos antes de chegar no Claude (winget + `rtk init -g`) | rtk-ai/rtk | @spotdesignn |
@@ -185,6 +191,7 @@ As skills vão para `%USERPROFILE%\.claude\skills\`. Rodar de novo **atualiza** 
 
 - **#47 Claude Art Skill**: o repositório não está mais público.
 - **get-brolls** (@gestordeaudiencia): é software fechado; o acesso é pela Comunidade dos Engenheiros de Vídeo.
+- **FreeLLMAPI** (@99hud): não é skill. É um servidor que troca o modelo do Claude Code por modelos grátis de outras empresas, com chave de cada uma.
 - **Claude no Chrome** (@spotdesignn): é a extensão oficial do navegador, não uma skill. Instale pela Chrome Web Store.
 
 ## Detalhes
@@ -193,7 +200,7 @@ As skills vão para `%USERPROFILE%\.claude\skills\`. Rodar de novo **atualiza** 
 - Confere o cabeçalho (`name:` e `description:`) de cada `SKILL.md` instalada e avisa se alguma vier quebrada.
 - Se você já tiver uma skill com o mesmo nome, a sua não é sobrescrita: a nova entra com o prefixo do autor, na pasta e no `name:`.
 - Ao atualizar, o `.env` de cada skill é mantido (por exemplo a `ELEVENLABS_API_KEY` do video-use).
-- Plugins e programas que já estavam no PC antes não são removidos pelo modo 6.
+- Plugins e programas que já estavam no PC antes não são removidos pelo modo 6. A skill que o `agent-reach setup` cria fica; apague a pasta `agent-reach` se quiser.
 - Tudo vem da versão atual de cada repositório, sem versão travada: instale só fontes em que você confia.
 - Se o download de uma fonte falhar, as skills antigas dela ficam como estavam. Nos modos 1 e 2, o que saiu do catálogo é apagado; no modo 3, nada é apagado.
 - Itens que dependem de um programa ausente (Claude Code, npx, winget) são pulados e aparecem em "Para tudo funcionar" no fim, com o comando para resolver.
