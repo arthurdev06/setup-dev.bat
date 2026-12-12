@@ -1,3 +1,5 @@
 * text=auto
 # .bat vai para o GitHub já com CRLF: baixado pelo "Raw" ou "Download", abre certo no Windows
 *.bat -text
+# .sh sempre com LF: com CRLF o bash do Linux quebra
+*.sh text eol=lf

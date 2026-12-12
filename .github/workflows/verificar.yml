@@ -63,3 +63,48 @@ jobs:
           BS_MODO: '5'
           BS_LOCAL: ${{ github.workspace }}
         run: call baixar-skills.bat
+
+  linux:
+    name: Linux (PowerShell 7 e scripts .sh)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sintaxe dos .sh (bash -n e ShellCheck)
+        run: |
+          for f in *.sh; do bash -n "$f" && echo "$f: ok"; done
+          shellcheck -S warning *.sh
+
+      - name: Catálogo pelo PowerShell do Linux (modo 5)
+        env:
+          BS_MODO: '5'
+          BS_LOCAL: ${{ github.workspace }}
+        run: bash baixar-skills.sh
+
+  linux-instalar:
+    name: Linux — instalar (modo 2) e remover (modo 6)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar o recomendado num HOME vazio
+        env:
+          BS_LOCAL: ${{ github.workspace }}
+        run: |
+          export HOME="$RUNNER_TEMP/casa"; mkdir -p "$HOME"
+          BS_MODO=2 bash baixar-skills.sh
+          n=$(find "$HOME/.claude/skills" -name SKILL.md | wc -l)
+          echo "SKILL.md instaladas: $n"
+          [ "$n" -gt 50 ] || { echo "::error::poucas skills instaladas ($n)"; exit 1; }
+
+      - name: Remover tudo (modo 6)
+        env:
+          BS_LOCAL: ${{ github.workspace }}
+        run: |
+          export HOME="$RUNNER_TEMP/casa"
+          BS_MODO=6 bash baixar-skills.sh
+          if [ -f "$HOME/.claude/skills-baixadas-pelo-script.txt" ]; then
+            echo "::error::o manifesto ficou depois do modo 6"; cat "$HOME/.claude/skills-baixadas-pelo-script.txt"; exit 1
+          fi
+          echo "removido"
