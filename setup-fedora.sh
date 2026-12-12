@@ -502,11 +502,16 @@ if tem code; then
     if [ "$PERFIL" = "2" ]; then
         EXTENSOES+=(golang.go rust-lang.rust-analyzer vscjava.vscode-java-pack ms-dotnettools.csdevkit ms-azuretools.vscode-containers)
     fi
-    n=0
+    n=0; ERRO_EXT=""
     for e in "${EXTENSOES[@]}"; do
-        code --install-extension "$e" --force >/dev/null 2>&1 && n=$((n + 1))
+        if SAIDA="$(code --install-extension "$e" --force 2>&1)"; then n=$((n + 1)); else ERRO_EXT="$e: $SAIDA"; fi
     done
-    ok "Extensões do VS Code ($n de ${#EXTENSOES[@]})"
+    if [ "$n" -eq "${#EXTENSOES[@]}" ]; then
+        ok "Extensões do VS Code ($n)"
+    else
+        aviso "Extensões do VS Code: $n de ${#EXTENSOES[@]} instaladas. Último erro:"
+        printf '%s\n' "$ERRO_EXT" | tail -n 5
+    fi
 
     VSSET="$HOME/.config/Code/User/settings.json"
     if [ ! -f "$VSSET" ]; then
