@@ -610,7 +610,7 @@ function Diagnosticar {
     Titulo 'Programas que as skills usam'
     $gerenciador = if ($NoWindows) { 'google-chrome' } else { 'winget' }
     foreach ($c in @('git', 'node', 'npx', 'claude', 'uv', 'python', 'ffmpeg', 'yt-dlp', 'deno', 'bun', $gerenciador, 'rtk', 'agent-reach', 'skillspector')) {
-        if (Tem $c) { Ok $c }
+        if ((Tem $c) -or ($c -eq 'google-chrome' -and (Tem 'google-chrome-stable'))) { Ok $c }
         elseif ($ComoInstalar.ContainsKey($c)) { Aviso "$c  — falta: $($ComoInstalar[$c])" }
         elseif ($c -eq 'google-chrome') { Aviso "google-chrome  — falta: $($ComoInstalar.chrome)" }
         else { Aviso "$c  — não encontrado" }

@@ -38,6 +38,8 @@ aviso() { printf '\033[33m   ! %s\033[0m\n' "$*"; AVISOS+=("$*"); }
 falha() { printf '\033[31m   x %s\033[0m\n' "$*"; FALHAS+=("$*"); }
 info()  { printf '     %s\n' "$*"; }
 tem()   { command -v "$1" >/dev/null 2>&1; }
+# curl que desiste de conexão parada (mais de 60 s abaixo de 1 KB/s), sem limitar downloads lentos
+curlx() { curl --connect-timeout 20 --speed-limit 1000 --speed-time 60 "$@"; }
 tem_tty() { { : </dev/tty; } 2>/dev/null; }
 
 # perguntar <variável-de-ambiente> <texto> <padrão>  -> imprime a resposta
@@ -66,7 +68,7 @@ dnf_instalar() {
 rodar_instalador() {
     local url="$1"; shift
     local tmp; tmp="$(mktemp)"
-    if curl -fsSL "$url" -o "$tmp"; then
+    if curlx -fsSL "$url" -o "$tmp"; then
         bash "$tmp" "$@"; local rc=$?
         rm -f "$tmp"; return $rc
     fi
@@ -78,16 +80,16 @@ bloco_em() {
     local arquivo="$1" conteudo="$2"
     local ini="# >>> setup-fedora >>>" fim="# <<< setup-fedora <<<"
     touch "$arquivo"
-    if grep -qF "$ini" "$arquivo"; then
-        # Tira o bloco antigo e as linhas em branco que sobram no fim do arquivo
-        awk -v ini="$ini" -v fim="$fim" '
-            $0 == ini { pular = 1; next }
-            $0 == fim { pular = 0; next }
-            pular { next }
-            $0 == "" { vazias = vazias "\n"; next }
-            { printf "%s", vazias; vazias = ""; print }' "$arquivo" > "$arquivo.tmp" && mv "$arquivo.tmp" "$arquivo"
-    fi
-    printf '\n%s\n%s\n%s\n' "$ini" "$conteudo" "$fim" >> "$arquivo"
+    # Monta o arquivo novo inteiro num temporário e só então troca (nunca fica pela metade):
+    # tira o bloco antigo e as linhas em branco do fim, e põe o bloco novo
+    awk -v ini="$ini" -v fim="$fim" '
+        $0 == ini { pular = 1; next }
+        $0 == fim { pular = 0; next }
+        pular { next }
+        $0 == "" { vazias = vazias "\n"; next }
+        { printf "%s", vazias; vazias = ""; print }' "$arquivo" > "$arquivo.tmp" &&
+    printf '\n%s\n%s\n%s\n' "$ini" "$conteudo" "$fim" >> "$arquivo.tmp" &&
+    mv "$arquivo.tmp" "$arquivo"
 }
 
 caminhos_do_usuario() {
@@ -186,16 +188,20 @@ if [ -z "${SF_SEM_UPGRADE:-}" ]; then
 fi
 
 titulo 'RPM Fusion (FFmpeg completo e codecs)'
-if rpm -q rpmfusion-free-release >/dev/null 2>&1; then
+RF_FALTAM=()
+rpm -q rpmfusion-free-release >/dev/null 2>&1 || RF_FALTAM+=(free)
+rpm -q rpmfusion-nonfree-release >/dev/null 2>&1 || RF_FALTAM+=(nonfree)
+if [ "${#RF_FALTAM[@]}" -eq 0 ]; then
     ok 'RPM Fusion (já ativo)'
 else
     # O Fedora 45 recusa pacote com assinatura desconhecida: o jeito certo é baixar o
     # pacote de release (que traz a chave do RPM Fusion) e instalar pelo dnf como arquivo local
-    TMPRF="$(mktemp -d)"
-    if curl -fsSL -o "$TMPRF/free.rpm"    "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$FEDORA_VER.noarch.rpm" &&
-       curl -fsSL -o "$TMPRF/nonfree.rpm" "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$FEDORA_VER.noarch.rpm" &&
-       sudo dnf install -y "$TMPRF/free.rpm" "$TMPRF/nonfree.rpm"; then
-        ok 'RPM Fusion ativado'
+    TMPRF="$(mktemp -d)"; RF_OK=1
+    for r in "${RF_FALTAM[@]}"; do
+        curlx -fsSL -o "$TMPRF/$r.rpm" "https://mirrors.rpmfusion.org/$r/fedora/rpmfusion-$r-release-$FEDORA_VER.noarch.rpm" || RF_OK=0
+    done
+    if [ "$RF_OK" = 1 ] && sudo dnf install -y "$TMPRF"/*.rpm; then
+        ok "RPM Fusion ativado (${RF_FALTAM[*]})"
     else
         falha 'RPM Fusion (o FFmpeg fica na versão limitada do Fedora)'
     fi
@@ -253,7 +259,7 @@ else
     case "$ARCH" in x86_64) EZA_ARQ=x86_64 ;; aarch64) EZA_ARQ=aarch64 ;; *) EZA_ARQ="" ;; esac
     TMPE="$(mktemp -d)"
     if [ -n "$EZA_ARQ" ] &&
-       curl -fsSL -o "$TMPE/eza.tgz" "https://github.com/eza-community/eza/releases/latest/download/eza_${EZA_ARQ}-unknown-linux-gnu.tar.gz" &&
+       curlx -fsSL -o "$TMPE/eza.tgz" "https://github.com/eza-community/eza/releases/latest/download/eza_${EZA_ARQ}-unknown-linux-gnu.tar.gz" &&
        tar -xzf "$TMPE/eza.tgz" -C "$TMPE" && install -m 755 "$TMPE/eza" "$HOME/.local/bin/eza"; then
         ok 'eza'
     else
@@ -272,7 +278,7 @@ if fc-list 2>/dev/null | grep -qi 'JetBrainsMono Nerd'; then
 else
     mkdir -p "$FONTDIR"
     TMPF="$(mktemp -d)"
-    if curl -fsSL -o "$TMPF/font.tar.xz" https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz &&
+    if curlx -fsSL -o "$TMPF/font.tar.xz" https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz &&
        tar -xJf "$TMPF/font.tar.xz" -C "$FONTDIR"; then
         fc-cache -f >/dev/null 2>&1
         ok 'JetBrainsMono Nerd Font'
@@ -408,7 +414,7 @@ ok 'Konsole com tema Catppuccin Mocha e Nerd Font'
 titulo 'Oh My Posh (prompt) com o tema Catppuccin Mocha'
 if tem oh-my-posh || rodar_instalador https://ohmyposh.dev/install.sh -d "$HOME/.local/bin"; then
     mkdir -p "$HOME/.config/ohmyposh"
-    if curl -fsSL -o "$HOME/.config/ohmyposh/catppuccin_mocha.omp.json" \
+    if curlx -fsSL -o "$HOME/.config/ohmyposh/catppuccin_mocha.omp.json" \
         https://raw.githubusercontent.com/JanDeDobbeleer/oh-my-posh/main/themes/catppuccin_mocha.omp.json; then
         ok 'Oh My Posh + tema Catppuccin Mocha'
     else
@@ -576,7 +582,8 @@ if [ "$PERFIL" = "2" ]; then
         dnf_instalar 'Docker (moby-engine do Fedora)' moby-engine docker-compose
     fi
     if tem docker; then
-        sudo systemctl enable --now docker >/dev/null 2>&1 || true
+        if sudo systemctl enable --now docker >/dev/null 2>&1; then ok 'Serviço do Docker ligado (sobe junto com o PC)'
+        else aviso 'O serviço do Docker não subiu agora (tente depois de reiniciar: sudo systemctl enable --now docker)'; fi
         sudo usermod -aG docker "$USER" && ok 'Seu usuário pode usar o docker sem sudo (vale depois de reiniciar)'
     fi
 fi
@@ -673,8 +680,8 @@ if sim "$DESKTOP"; then
     else
         TMPD="$(mktemp -d)"
         if ( cd "$TMPD" &&
-             curl -fsSLO https://github.com/ajithakdev/claude-desktop-rpm/releases/latest/download/claude-desktop-rpm.sh &&
-             curl -fsSLO https://github.com/ajithakdev/claude-desktop-rpm/releases/latest/download/SHA256SUMS &&
+             curlx -fsSLO https://github.com/ajithakdev/claude-desktop-rpm/releases/latest/download/claude-desktop-rpm.sh &&
+             curlx -fsSLO https://github.com/ajithakdev/claude-desktop-rpm/releases/latest/download/SHA256SUMS &&
              sha256sum -c --ignore-missing SHA256SUMS &&
              chmod +x claude-desktop-rpm.sh && ./claude-desktop-rpm.sh install ); then
             ok 'Claude Desktop (abre pelo menu do KDE: Claude)'
@@ -698,13 +705,13 @@ if [ "$SKILLS" != "0" ]; then
     APAGAR_BS=""
     if [ ! -f "$BS" ]; then
         BS="$(mktemp)"; APAGAR_BS="$BS"
-        curl -fsSL "$REPO_RAW/baixar-skills.sh" -o "$BS" || { falha 'Não consegui baixar o baixar-skills.sh'; BS=""; }
+        curlx -fsSL "$REPO_RAW/baixar-skills.sh" -o "$BS" || { falha 'Não consegui baixar o baixar-skills.sh'; BS=""; }
     fi
     if [ -n "$BS" ]; then
         BS_MODO="$SKILLS" BS_CATEGORIAS="$CATEGORIAS" bash "$BS"
         SKILLS_RC=$?
         if [ "$SKILLS_RC" -eq 0 ]; then ok 'Skills instaladas'
-        else aviso 'O instalador de skills terminou com falhas (veja ~/baixar-skills-log.txt)'; fi
+        else falha 'Skills: algumas fontes falharam (veja o resumo acima e ~/baixar-skills-log.txt; rode bash baixar-skills.sh de novo)'; fi
     fi
     [ -n "$APAGAR_BS" ] && rm -f "$APAGAR_BS"
 fi

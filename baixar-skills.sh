@@ -18,6 +18,8 @@ AQUI="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || pwd)"
 
 ciano() { printf '\033[36m%s\033[0m\n' "$*"; }
 erro()  { printf '\033[31m   x %s\033[0m\n' "$*" >&2; }
+# curl que desiste de conexão parada (mais de 60 s abaixo de 1 KB/s), sem limitar downloads lentos
+curlx() { curl --connect-timeout 20 --speed-limit 1000 --speed-time 60 "$@"; }
 
 # ---------------------------------------------------------------------
 # PATH: programas que o setup-fedora.sh instala na pasta do usuário
@@ -49,20 +51,22 @@ instalar_pwsh() {
     esac
     ciano "Instalando o PowerShell 7 (portátil, só para o seu usuário)..."
     # A página "latest" redireciona para .../tag/vX.Y.Z: dali sai a versão
-    ver="$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/PowerShell/PowerShell/releases/latest | sed 's#.*/tag/v##')"
+    ver="$(curlx -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/PowerShell/PowerShell/releases/latest | sed 's#.*/tag/v##')"
     if [ -z "$ver" ] || ! printf '%s' "$ver" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
         erro "Não consegui descobrir a versão mais nova do PowerShell."; return 1
     fi
     url="https://github.com/PowerShell/PowerShell/releases/download/v$ver/powershell-$ver-linux-$arq.tar.gz"
     destino="$HOME/.local/share/powershell/$ver"
     tmp="$(mktemp -d)"
-    if ! curl -fsSL "$url" -o "$tmp/pwsh.tar.gz"; then
+    if ! curlx -fsSL "$url" -o "$tmp/pwsh.tar.gz"; then
         erro "Falhou o download de $url"; rm -rf "$tmp"; return 1
     fi
     mkdir -p "$destino" "$HOME/.local/bin"
     tar -xzf "$tmp/pwsh.tar.gz" -C "$destino" && chmod +x "$destino/pwsh"
     ln -sf "$destino/pwsh" "$HOME/.local/bin/pwsh"
     rm -rf "$tmp"
+    # ~/.local/bin pode não existir quando o PATH foi montado lá em cima
+    case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) PATH="$HOME/.local/bin:$PATH"; export PATH ;; esac
     command -v pwsh >/dev/null 2>&1
 }
 
@@ -80,7 +84,7 @@ APAGAR_BAT=""
 if [ ! -f "$BAT" ]; then
     BAT="$(mktemp --suffix=.bat)"
     APAGAR_BAT="$BAT"
-    if ! curl -fsSL "$REPO_RAW/baixar-skills.bat" -o "$BAT"; then
+    if ! curlx -fsSL "$REPO_RAW/baixar-skills.bat" -o "$BAT"; then
         erro "Não consegui baixar o catálogo de $REPO_RAW/baixar-skills.bat"
         rm -f "$BAT"; exit 1
     fi
