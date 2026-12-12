@@ -222,6 +222,9 @@ titulo 'Base: Git, GitHub CLI, utilitários'
 dnf_instalar 'Git + GitHub CLI + utilitários' \
     git gh curl wget unzip zip tar xz 7zip p7zip gnupg2 binutils \
     fontconfig libicu openssl ca-certificates
+# O Fedora 45 usa o OpenSSL 4; programas feitos em .NET (o verificador de assinatura
+# das extensões do VS Code e o PowerShell 7) ainda procuram o OpenSSL 3
+dnf_instalar 'Compatibilidade com OpenSSL 3 (VS Code e PowerShell)' openssl3-libs
 
 titulo 'Ferramentas de terminal'
 dnf_instalar 'ripgrep, fd, fzf, zoxide, bat, jq, lazygit, delta, btop, fastfetch' \

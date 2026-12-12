@@ -13,7 +13,11 @@ on:
 
 jobs:
   fedora:
-    name: Fedora 45 — setup completo + skills recomendadas
+    name: Fedora 45 — perfil ${{ matrix.perfil }} + skills recomendadas
+    strategy:
+      fail-fast: false
+      matrix:
+        perfil: ['1', '2']
     runs-on: ubuntu-latest
     container: registry.fedoraproject.org/fedora:45
     timeout-minutes: 75
@@ -30,10 +34,10 @@ jobs:
           cp -r "$GITHUB_WORKSPACE" /home/arthur/repo
           chown -R arthur:arthur /home/arthur/repo
 
-      - name: setup-fedora.sh (perfil completo, zsh, skills recomendadas)
+      - name: setup-fedora.sh (perfil ${{ matrix.perfil }}, zsh, skills recomendadas)
         run: |
           sudo -u arthur -H env \
-            SF_PERFIL=2 SF_GIT_NOME='Teste CI' SF_GIT_EMAIL=ci@example.com \
+            SF_PERFIL=${{ matrix.perfil }} SF_GIT_NOME='Teste CI' SF_GIT_EMAIL=ci@example.com \
             SF_ZSH=s SF_DESKTOP=n SF_SKILLS=2 SF_SEM_UPGRADE=1 \
             BS_LOCAL=/home/arthur/repo \
             bash /home/arthur/repo/setup-fedora.sh
@@ -43,9 +47,14 @@ jobs:
         run: |
           sudo -u arthur -H bash -ic '
             falta=0
-            for c in git gh code node npm pnpm bun deno uv python claude rg fd fzf zoxide bat eza lazygit delta oh-my-posh pwsh rtk google-chrome go java dotnet docker cargo zsh; do
+            progs="git gh code node npm pnpm bun deno uv python claude markitdown rg fd fzf zoxide bat eza lazygit delta oh-my-posh pwsh rtk google-chrome zsh"
+            [ "${{ matrix.perfil }}" = "2" ] && progs="$progs go java dotnet docker cargo"
+            for c in $progs; do
               if command -v "$c" >/dev/null 2>&1; then echo "ok    $c"; else echo "FALTA $c"; falta=1; fi
             done
+            ext=$(code --list-extensions 2>/dev/null | wc -l)
+            echo "extensões do VS Code: $ext"
+            [ "$ext" -ge 12 ] || falta=1
             n=$(find ~/.claude/skills -name SKILL.md 2>/dev/null | wc -l)
             echo "skills instaladas: $n"
             [ "$n" -gt 50 ] || falta=1
