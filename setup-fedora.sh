@@ -230,6 +230,17 @@ dnf_instalar 'zsh + sugestões + cores' zsh zsh-autosuggestions zsh-syntax-highl
 
 titulo 'Python (o do Fedora) + uv + yt-dlp'
 dnf_instalar 'Python 3, pip, uv e yt-dlp' python3 python3-pip python3-devel python-unversioned-command uv yt-dlp
+# O uv do Fedora vem com python-downloads = manual: não baixa outra versão do Python
+# sozinho. Algumas ferramentas pedem 3.12/3.13, então libera para o seu usuário.
+export UV_PYTHON_DOWNLOADS=automatic
+UVCONF="$HOME/.config/uv/uv.toml"
+if [ ! -f "$UVCONF" ]; then
+    mkdir -p "$(dirname "$UVCONF")"
+    printf '# Criado pelo setup-fedora.sh: deixa o uv baixar a versão do Python que cada ferramenta pede\npython-downloads = "automatic"\n' > "$UVCONF"
+    ok 'uv pode baixar versões do Python (~/.config/uv/uv.toml)'
+elif ! grep -q '^python-downloads' "$UVCONF"; then
+    aviso "Adicione python-downloads = \"automatic\" no topo de $UVCONF (o uv do Fedora não baixa Python sozinho)"
+fi
 
 # eza (ls com ícones) não tem pacote no Fedora: vem do GitHub oficial
 titulo 'eza (ls com ícones)'

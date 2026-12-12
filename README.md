@@ -254,6 +254,7 @@ Pode rodar de novo quando quiser: o que já estiver instalado é pulado ou atual
 - zsh como shell padrão (se você escolher).
 - Ghostty e Konsole com o tema e a fonte; VS Code com tema, ícones, fonte e formatar ao salvar (só se ainda não houver configurações).
 - Git: nome, e-mail, branch padrão `main`.
+- uv: o do Fedora vem proibido de baixar outras versões do Python; o script libera em `~/.config/uv/uv.toml`, porque o MarkItDown e o SkillSpector pedem o 3.12/3.13.
 
 ## Claude Desktop no Fedora
 

@@ -33,6 +33,8 @@ if command -v fnm >/dev/null 2>&1; then
     eval "$(fnm env --shell bash 2>/dev/null)" || true
 fi
 export PATH
+# O uv do Fedora não baixa versões do Python sozinho; algumas ferramentas do catálogo pedem a 3.12
+export UV_PYTHON_DOWNLOADS="${UV_PYTHON_DOWNLOADS:-automatic}"
 
 # ---------------------------------------------------------------------
 # PowerShell 7: se não tiver, instala a versão portátil na pasta do usuário
