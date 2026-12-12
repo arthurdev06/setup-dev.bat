@@ -65,7 +65,7 @@ jobs:
         run: call baixar-skills.bat
 
   linux:
-    name: Linux (PowerShell 7 e scripts .sh)
+    name: Linux (scripts .sh)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -75,7 +75,10 @@ jobs:
           for f in *.sh; do bash -n "$f" && echo "$f: ok"; done
           shellcheck -S warning *.sh
 
-      - name: Catálogo pelo PowerShell do Linux (modo 5)
+      - name: Catálogo do .sh igual ao do .bat
+        run: python3 .github/scripts/paridade.py
+
+      - name: Catálogo do Linux de pé (modo 5)
         env:
           BS_MODO: '5'
           BS_LOCAL: ${{ github.workspace }}

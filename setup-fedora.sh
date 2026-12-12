@@ -228,9 +228,9 @@ titulo 'Base: Git, GitHub CLI, utilitários'
 dnf_instalar 'Git + GitHub CLI + utilitários' \
     git gh curl wget unzip zip tar xz 7zip p7zip gnupg2 binutils \
     fontconfig libicu openssl ca-certificates
-# O Fedora 45 usa o OpenSSL 4; programas feitos em .NET (o verificador de assinatura
-# das extensões do VS Code e o PowerShell 7) ainda procuram o OpenSSL 3
-dnf_instalar 'Compatibilidade com OpenSSL 3 (VS Code e PowerShell)' openssl3-libs
+# O Fedora 45 usa o OpenSSL 4; o verificador de assinatura das extensões do VS Code
+# (feito em .NET) ainda procura o OpenSSL 3 e, sem ele, nenhuma extensão instala
+dnf_instalar 'Compatibilidade com OpenSSL 3 (extensões do VS Code)' openssl3-libs
 
 titulo 'Ferramentas de terminal'
 dnf_instalar 'ripgrep, fd, fzf, zoxide, bat, jq, lazygit, delta, btop, fastfetch' \
@@ -456,7 +456,7 @@ else aviso 'Deno não instalou (o /watch do Claude Video precisa dele para o You
 caminhos_do_usuario
 
 # ---------------------------------------------------------------------
-# 7. Claude Code + MarkItDown + RTK
+# 7. Claude Code + MarkItDown
 # ---------------------------------------------------------------------
 titulo 'Claude Code (instalador oficial, atualiza sozinho)'
 if [ -x "$HOME/.local/bin/claude" ] || tem claude; then
@@ -475,12 +475,6 @@ if tem uv; then
     else aviso 'MarkItDown não instalou (rode depois: uv tool install --python 3.13 "markitdown[all]")'; fi
 fi
 
-if [ "$SKILLS" != "0" ]; then
-    titulo 'RTK (corta tokens da saída dos comandos; o instalador de skills liga no Claude Code)'
-    if tem rtk; then ok 'RTK (já instalado)'
-    elif rodar_instalador https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh; then ok 'RTK'
-    else aviso 'RTK não instalou'; fi
-fi
 
 # ---------------------------------------------------------------------
 # 8. VS Code (repositório oficial da Microsoft) + extensões

@@ -18,9 +18,6 @@ exit /b %RC%
 #  Precisa de Git e Node.js (o setup-dev.bat instala os dois).
 #  Rodar de novo ATUALIZA tudo.
 #
-#  No Linux (Fedora): o baixar-skills.sh roda este mesmo bloco pelo
-#  PowerShell 7 (pwsh), e o setup-fedora.sh instala o que ele precisa.
-#
 #  Sem menu (para automação e CI):  set BS_MODO=1..6  antes de rodar.
 #    1 tudo | 2 recomendado | 3 categorias (BS_CATEGORIAS=1,4) |
 #    4 diagnóstico | 5 checar catálogo | 6 remover
@@ -37,9 +34,6 @@ $Manifesto = Join-Path $Claude 'skills-baixadas-pelo-script.txt'
 $Tmp       = Join-Path ([IO.Path]::GetTempPath()) "baixar-skills-$PID"   # um por execução
 $LogFile   = Join-Path $Casa 'baixar-skills-log.txt'
 $EsteRepo  = 'arthurdev06/setup-dev.bat'
-$NoWindows = ($env:OS -ne 'Windows_NT')   # Linux: rodando pelo baixar-skills.sh
-$EsteArquivo = if ($NoWindows) { 'baixar-skills.sh' } else { 'este arquivo' }
-$PastaClaudeTxt = if ($NoWindows) { '~/.claude' } else { '%USERPROFILE%\.claude' }
 
 $Categorias = [ordered]@{
     base     = 'Base e produtividade'
@@ -62,6 +56,8 @@ $Categorias = [ordered]@{
 #   Requer = programas que a skill usa para funcionar (só avisa se faltar)
 #   Depois = passo extra depois de instalar
 #   Fonte  = de onde veio a indicação
+#   O baixar-skills.sh (Linux) tem uma cópia deste catálogo em shell: ao mudar um item
+#   aqui, mude lá também (o GitHub Actions roda .github/scripts/paridade.py e acusa).
 # ---------------------------------------------------------------------
 $Catalogo = @(
     # --- Base e produtividade ---
@@ -181,33 +177,14 @@ function Requisitos-Faltando($item) {
     switch ($item.Tipo) {
         'plugin' { if (-not (Tem 'claude')) { $faltam += 'claude' } }
         'npx'    { if (-not (Tem 'npx'))    { $faltam += 'npx' } }
-        'winget' {
-            if ($NoWindows) { if (-not (Tem $item.Comando)) { $faltam += $item.Comando } }
-            elseif (-not (Tem 'winget')) { $faltam += 'winget' }
-        }
+        'winget' { if (-not (Tem 'winget')) { $faltam += 'winget' } }
         'uvtool' { if (-not (Tem 'uv'))     { $faltam += 'uv' } }
     }
     foreach ($r in @($item.Requer)) { if ($r -and -not (Tem $r)) { $faltam += $r } }
     return $faltam
 }
 
-$ComoInstalar = if ($NoWindows) { @{
-    git    = 'rode o setup-fedora.sh (ou: sudo dnf install git)'
-    node   = 'rode o setup-fedora.sh (instala o Node.js LTS pelo fnm)'
-    npx    = 'rode o setup-fedora.sh (vem com o Node.js)'
-    claude = 'rode o setup-fedora.sh (ou: curl -fsSL https://claude.ai/install.sh | bash)'
-    uv     = 'rode o setup-fedora.sh (ou: sudo dnf install uv)'
-    ffmpeg = 'rode o setup-fedora.sh (FFmpeg completo do RPM Fusion)'
-    bun    = 'rode o setup-fedora.sh (ou: curl -fsSL https://bun.sh/install | bash)'
-    python = 'sudo dnf install python3 python-unversioned-command'
-    'yt-dlp' = 'sudo dnf install yt-dlp'
-    deno   = 'rode o setup-fedora.sh (ou: curl -fsSL https://deno.land/install.sh | sh)'
-    skillspector = 'escolha a categoria Código no modo 3 (instala pelo uv)'
-    'agent-reach' = 'escolha a categoria Memória no modo 3 (instala pelo uv)'
-    rtk    = 'rode o setup-fedora.sh (ou: curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh | sh)'
-    winget = 'no Linux, quem instala é o setup-fedora.sh'
-    chrome = 'rode o setup-fedora.sh (instala o google-chrome-stable)'
-} } else { @{
+$ComoInstalar = @{
     git    = 'rode o setup-dev.bat (ou: winget install Git.Git)'
     node   = 'rode o setup-dev.bat (ou: winget install OpenJS.NodeJS.LTS)'
     npx    = 'rode o setup-dev.bat (vem com o Node.js)'
@@ -221,7 +198,7 @@ $ComoInstalar = if ($NoWindows) { @{
     skillspector = 'escolha a categoria Código no modo 3 (instala pelo uv)'
     'agent-reach' = 'escolha a categoria Memória no modo 3 (instala pelo uv)'
     winget = 'atualize o "Instalador de Aplicativo" pela Microsoft Store'
-} }
+}
 
 # ---------------------------------------------------------------------
 # Manifesto: o que este script instalou
@@ -250,7 +227,7 @@ function Ler-Manifesto {
 
 function Salvar-Manifesto($m) {
     New-Item -ItemType Directory -Path $Claude -Force | Out-Null
-    $linhas = @("# Instalado pelo baixar-skills em $(Get-Date -Format 'yyyy-MM-dd HH:mm'). Rode o baixar-skills (.bat no Windows, .sh no Linux) e escolha 6 para remover.")
+    $linhas = @("# Instalado pelo baixar-skills.bat em $(Get-Date -Format 'yyyy-MM-dd HH:mm'). Rode o .bat e escolha 6 para remover.")
     $linhas += $m.Skills  | Sort-Object { $_.Nome } | ForEach-Object { "skill:$($_.Nome)|$($_.Repo)" }
     $linhas += $m.Plugins | Sort-Object -Unique | ForEach-Object { "plugin:$_" }
     $linhas += $m.Npx     | Sort-Object -Unique | ForEach-Object { "npx:$_" }
@@ -394,12 +371,7 @@ function Includes-Faltando($item, [string]$dir) {
 # Passos extras de alguns itens
 # =====================================================================
 function Instalar-ChromeSeFaltar {
-    if ($NoWindows) {
-        if (-not ((Tem 'google-chrome') -or (Tem 'google-chrome-stable'))) {
-            $script:Pendencias += "Chrome DevTools MCP: falta o Google Chrome — $($ComoInstalar.chrome)"
-        }
-        return
-    }
+    if ($env:OS -ne 'Windows_NT') { return }
     $chrome = @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe", "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe") | Where-Object { Test-Path $_ }
     if (-not $chrome -and (Tem 'winget')) {
         Cinza 'O Chrome DevTools MCP usa o Google Chrome (não o Brave). Instalando o Chrome...'
@@ -551,12 +523,6 @@ function Instalar-Npx($item) {
 }
 
 function Instalar-Winget($item) {
-    if ($NoWindows) {
-        # Chega aqui só se o programa existe (os requisitos pulam o item se faltar)
-        Ok "$($item.Comando) (já instalado no sistema)"
-        if ($item.Depois) { & $item.Depois $null }
-        return $true
-    }
     $jaTinha = Tem $item.Comando
     if ($jaTinha) {
         Cinza "$($item.Comando) já está instalado; atualizando se houver versão nova..."
@@ -608,11 +574,9 @@ function Configurar-AgentReach {
 # =====================================================================
 function Diagnosticar {
     Titulo 'Programas que as skills usam'
-    $gerenciador = if ($NoWindows) { 'google-chrome' } else { 'winget' }
-    foreach ($c in @('git', 'node', 'npx', 'claude', 'uv', 'python', 'ffmpeg', 'yt-dlp', 'deno', 'bun', $gerenciador, 'rtk', 'agent-reach', 'skillspector')) {
-        if ((Tem $c) -or ($c -eq 'google-chrome' -and (Tem 'google-chrome-stable'))) { Ok $c }
+    foreach ($c in @('git', 'node', 'npx', 'claude', 'uv', 'python', 'ffmpeg', 'yt-dlp', 'deno', 'bun', 'winget', 'rtk', 'agent-reach', 'skillspector')) {
+        if (Tem $c) { Ok $c }
         elseif ($ComoInstalar.ContainsKey($c)) { Aviso "$c  — falta: $($ComoInstalar[$c])" }
-        elseif ($c -eq 'google-chrome') { Aviso "google-chrome  — falta: $($ComoInstalar.chrome)" }
         else { Aviso "$c  — não encontrado" }
     }
 
@@ -794,8 +758,8 @@ function Remover-Tudo {
     Write-Host ''
     Ok "Removidas $nSkills skills e $nPlugins plugins."
     if ($sobrou) { Aviso "$sobrou itens não saíram (falta programa ou deu erro). Eles continuam anotados: rode o modo 6 de novo depois." }
-    if ($m.Npx -contains 'paul-framework') { Aviso "O PAUL não tem desinstalador: se quiser tirar, apague a pasta `"paul`" em $PastaClaudeTxt/commands" }
-    Cinza "O seu perfil do voice-dna ($PastaClaudeTxt/voice-dna) não foi apagado."
+    if ($m.Npx -contains 'paul-framework') { Aviso 'O PAUL não tem desinstalador: se quiser tirar, apague a pasta "paul" em %USERPROFILE%\.claude\commands' }
+    Cinza 'O seu perfil do voice-dna (%USERPROFILE%\.claude\voice-dna) não foi apagado.'
     return ($sobrou -eq 0)
 }
 
@@ -883,7 +847,7 @@ $pular = @{}
 foreach ($item in $selecao) {
     $faltam = @(Requisitos-Faltando $item)
     if (-not $faltam.Count) { continue }
-    $instalador = @($faltam | Where-Object { ($_ -in @('claude', 'npx', 'winget')) -or ($item.Tipo -eq 'uvtool' -and $_ -eq 'uv') -or ($item.Tipo -eq 'winget' -and $_ -eq $item.Comando) })
+    $instalador = @($faltam | Where-Object { ($_ -in @('claude', 'npx', 'winget')) -or ($item.Tipo -eq 'uvtool' -and $_ -eq 'uv') })
     if ($instalador.Count) {
         $pular[$item.Nome] = $true
         $Pendencias += "$($item.Nome): falta $($instalador -join ', ') — $($ComoInstalar[$instalador[0]])"
@@ -993,7 +957,7 @@ Write-Host ''
 Write-Host 'PRÓXIMOS PASSOS' -ForegroundColor Cyan
 Write-Host '  1. Feche e abra o Claude Code (claude) para ele carregar tudo.'
 Write-Host '  2. Pergunte: "What skills are available?" para ver a lista.'
-Write-Host "  3. Rode $EsteArquivo de novo e escolha 4 para ver se alguma skill está com problema."
+Write-Host '  3. Rode este arquivo de novo e escolha 4 para ver se alguma skill está com problema.'
 Write-Host "  O log desta execução fica em $LogFile"
 if ($transcrevendo) { Stop-Transcript | Out-Null }
 if ($Falhas.Count) { exit 1 }

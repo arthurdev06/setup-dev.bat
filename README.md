@@ -222,8 +222,10 @@ O irmão do `setup-dev.bat` para o **Fedora 45 KDE Plasma**: monta o mesmo ambie
 ```bash
 git clone https://github.com/arthurdev06/setup-dev.bat.git
 cd setup-dev.bat
-bash setup-fedora.sh
+./setup-fedora.sh
 ```
+
+Baixou os arquivos pelo navegador em vez do `git clone`? Dê permissão antes: `chmod +x setup-fedora.sh baixar-skills.sh` (ou rode com `bash setup-fedora.sh`).
 
 1. Rode como o **seu usuário**, sem `sudo` na frente. O script pede a senha do sudo uma vez só.
 2. Responda às perguntas do começo: o pacote (Essencial ou Completo), nome e e-mail do Git, se quer o zsh, se quer o Claude Desktop e quais skills instalar.
@@ -244,7 +246,7 @@ Pode rodar de novo quando quiser: o que já estiver instalado é pulado ou atual
 | Python | Python 3 do Fedora, uv, MarkItDown |
 | Terminal turbinado | ripgrep, fd, fzf, zoxide, bat, eza, jq, lazygit, btop, fastfetch, tldr |
 | Mídia | FFmpeg (RPM Fusion), yt-dlp |
-| IA | Claude Code (instalador oficial), Claude Desktop (pergunta), RTK e Google Chrome (quando você escolhe instalar skills) |
+| IA | Claude Code (instalador oficial), Claude Desktop (pergunta), Google Chrome (para o Chrome DevTools MCP, quando você escolhe instalar skills) |
 
 **[2] Completo**: tudo do Essencial e mais Go, Java 25, .NET 10, Rust (rustup) e Docker (oficial; se ainda não tiver para a sua versão do Fedora, usa o `moby-engine` do Fedora).
 
@@ -267,13 +269,15 @@ A Anthropic publica o app oficial para Linux só para **Ubuntu e Debian** (beta)
 
 # baixar-skills.sh (Linux)
 
-Roda **o mesmo catálogo do `baixar-skills.bat`** no Linux: o `.sh` prepara o PowerShell 7 (versão portátil, em `~/.local/share/powershell`, sem sudo) e executa o bloco PowerShell que está dentro do `.bat`. Toda skill nova que entrar no `.bat` já vale no Fedora.
+O instalador de skills em **shell puro** para o Linux. Você roda do zsh (ou do bash), sem PowerShell. Tem o mesmo catálogo e os mesmos 6 modos do `baixar-skills.bat`.
 
 ```bash
-bash baixar-skills.sh             # menu com os 6 modos
-BS_MODO=2 bash baixar-skills.sh   # sem menu
+./baixar-skills.sh             # menu com os 6 modos
+BS_MODO=2 ./baixar-skills.sh   # sem menu (no modo 3: BS_CATEGORIAS=1,5)
 ```
 
-As skills vão para `~/.claude/skills/`, o manifesto para `~/.claude/skills-baixadas-pelo-script.txt` e o log para `~/baixar-skills-log.txt`. O que no Windows vem pelo winget (RTK) e o Google Chrome do Chrome DevTools MCP são instalados pelo `setup-fedora.sh`.
+- As skills vão para `~/.claude/skills/`, o manifesto para `~/.claude/skills-baixadas-pelo-script.txt` e o log para `~/baixar-skills-log.txt`.
+- O RTK, que no Windows vem pelo winget, aqui usa o instalador oficial (vai para `~/.local/bin`). O Google Chrome do Chrome DevTools MCP vem do `setup-fedora.sh`.
+- O catálogo é uma cópia em shell do catálogo do `.bat`. Ao mudar um item num, mude no outro: o GitHub Actions roda `.github/scripts/paridade.py` e acusa qualquer diferença.
 
-O GitHub Actions testa o Linux de duas formas: no Ubuntu, instala o modo Recomendado e depois remove tudo; num contêiner de **Fedora 45**, roda o `setup-fedora.sh` inteiro e confere os programas.
+O GitHub Actions testa o Linux de três formas. No Ubuntu, confere se os catálogos batem, checa todos os links (modo 5), instala o Recomendado e remove tudo (modos 2 e 6). Num contêiner de **Fedora 45**, roda o `setup-fedora.sh` inteiro nos dois perfis e confere os programas.
