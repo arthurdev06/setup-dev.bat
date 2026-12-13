@@ -210,3 +210,74 @@ As skills vão para `%USERPROFILE%\.claude\skills\`. Rodar de novo **atualiza** 
 ### Sem menu (automação)
 
 Defina `BS_MODO` (1 a 6) antes de rodar. No modo 3, `BS_CATEGORIAS` recebe os números das categorias, por exemplo `set BS_CATEGORIAS=5,6`. O GitHub Actions deste repositório roda o modo 5 a cada push e toda segunda-feira, para avisar quando algum repositório do catálogo muda de lugar.
+
+---
+
+# setup-fedora.sh
+
+O irmão do `setup-dev.bat` para o **Fedora 45 KDE Plasma**: monta o mesmo ambiente de programação, com o mesmo tema, e no fim roda o instalador de skills.
+
+## Como usar
+
+```bash
+git clone https://github.com/arthurdev06/setup-dev.bat.git
+cd setup-dev.bat
+./setup-fedora.sh
+```
+
+Baixou os arquivos pelo navegador em vez do `git clone`? Dê permissão antes: `chmod +x setup-fedora.sh baixar-skills.sh` (ou rode com `bash setup-fedora.sh`).
+
+1. Rode como o **seu usuário**, sem `sudo` na frente. O script pede a senha do sudo uma vez só.
+2. Responda às perguntas do começo: o pacote (Essencial ou Completo), nome e e-mail do Git, se quer o zsh, se quer o Claude Desktop e quais skills instalar.
+3. Deixe rodando. No fim, **reinicie** o PC.
+
+Pode rodar de novo quando quiser: o que já estiver instalado é pulado ou atualizado. O log fica em `~/setup-fedora-log.txt`.
+
+## O que instala
+
+**[1] Essencial**
+
+| Área | Ferramentas |
+| --- | --- |
+| Sistema | `dnf upgrade`, dnf com 10 downloads em paralelo, RPM Fusion (FFmpeg completo), ferramentas de compilação |
+| Terminal | Kitty (vira o terminal padrão do KDE), Konsole com o mesmo tema, zsh com sugestões e cores, Oh My Posh, JetBrainsMono Nerd Font, tudo em Catppuccin Mocha |
+| Base | Git (com diffs coloridos pelo delta), GitHub CLI, VS Code (repositório oficial + 12 extensões), 7-Zip |
+| JavaScript/TS | Node.js LTS pelo fnm, pnpm, Bun, Deno |
+| Python | Python 3 do Fedora, uv, MarkItDown |
+| Terminal turbinado | ripgrep, fd, fzf, zoxide, bat, eza, jq, lazygit, btop, fastfetch, tldr |
+| Mídia | FFmpeg (RPM Fusion), yt-dlp |
+| IA | Claude Code (instalador oficial), Claude Desktop (pergunta), Google Chrome (para o Chrome DevTools MCP, quando você escolhe instalar skills) |
+
+**[2] Completo**: tudo do Essencial e mais Go, Java 25, .NET 10, Rust (rustup) e Docker (oficial; se ainda não tiver para a sua versão do Fedora, usa o `moby-engine` do Fedora).
+
+## O que ele configura
+
+- `~/.bashrc` e `~/.zshrc`: PATH, Node pelo fnm, zoxide (`z`), fzf (Ctrl+R), Oh My Posh e os atalhos `ll`, `lt` e `lg`. Tudo fica entre as linhas `# >>> setup-fedora >>>` e `# <<< setup-fedora <<<`, e rodar de novo troca só esse trecho.
+- zsh como shell padrão (se você escolher).
+- Kitty e Konsole com o tema e a fonte; VS Code com tema, ícones, fonte e formatar ao salvar (só se ainda não houver configurações).
+- Git: nome, e-mail, branch padrão `main`.
+- uv: o do Fedora vem proibido de baixar outras versões do Python; o script libera em `~/.config/uv/uv.toml`, porque o MarkItDown e o SkillSpector pedem o 3.12/3.13.
+
+## Claude Desktop no Fedora
+
+A Anthropic publica o app oficial para Linux só para **Ubuntu e Debian** (beta). No Fedora, o script usa o [claude-desktop-rpm](https://github.com/ajithakdev/claude-desktop-rpm), um projeto da comunidade que baixa esse mesmo pacote oficial, confere a assinatura e o checksum e instala na sua pasta de usuário, com atualização automática. Não é suportado pela Anthropic: problemas vão para o GitHub do projeto.
+
+- Abre pelo menu do KDE: **Claude**.
+- As skills de `~/.claude/skills` valem na aba **Code** do app e no Claude Code do terminal.
+- As skills da aba **Chat** e do **Cowork** são as da sua conta: adicione em claude.ai > Configurações > Capacidades.
+- Cowork: rode `claude-desktop-rpm cowork` (usa sudo e ocupa cerca de 12 GB).
+
+# baixar-skills.sh (Linux)
+
+O instalador de skills em **shell puro** para o Linux. Você roda do zsh (ou do bash), sem PowerShell. Tem o mesmo catálogo e os mesmos 6 modos do `baixar-skills.bat`.
+
+```bash
+./baixar-skills.sh             # menu com os 6 modos
+BS_MODO=2 ./baixar-skills.sh   # sem menu (no modo 3: BS_CATEGORIAS=1,5)
+```
+
+- As skills vão para `~/.claude/skills/`, o manifesto para `~/.claude/skills-baixadas-pelo-script.txt` e o log para `~/baixar-skills-log.txt`.
+- O RTK, que no Windows vem pelo winget, aqui usa o instalador oficial (vai para `~/.local/bin`). O Google Chrome do Chrome DevTools MCP vem do `setup-fedora.sh`.
+- O catálogo é uma cópia em shell do catálogo do `.bat`. Ao mudar um item num, mude no outro: o GitHub Actions roda `.github/scripts/paridade.py` e acusa qualquer diferença.
+
+O GitHub Actions testa o Linux de três formas. No Ubuntu, confere se os catálogos batem, checa todos os links (modo 5), instala o Recomendado e remove tudo (modos 2 e 6). Num contêiner de **Fedora 45**, roda o `setup-fedora.sh` inteiro nos dois perfis e confere os programas.

@@ -1,0 +1,65 @@
+name: Testar setup-fedora.sh
+
+# Roda o setup-fedora.sh inteiro num Fedora 45 de verdade (contêiner), como um
+# usuário comum com sudo. Só quando os scripts do Linux mudam, ou à mão.
+on:
+  pull_request:
+    paths:
+      - 'setup-fedora.sh'
+      - 'baixar-skills.sh'
+      - 'baixar-skills.bat'
+      - '.github/workflows/fedora.yml'
+  workflow_dispatch:
+
+jobs:
+  fedora:
+    name: Fedora 45 — perfil ${{ matrix.perfil }} + skills recomendadas
+    strategy:
+      fail-fast: false
+      matrix:
+        perfil: ['1', '2']
+    runs-on: ubuntu-latest
+    container: registry.fedoraproject.org/fedora:45
+    timeout-minutes: 75
+    steps:
+      - name: Git e sudo
+        run: dnf -y install git sudo
+
+      - uses: actions/checkout@v4
+
+      - name: Usuário comum com sudo (o script recusa rodar como root)
+        run: |
+          useradd -m arthur
+          echo 'arthur ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/arthur
+          cp -r "$GITHUB_WORKSPACE" /home/arthur/repo
+          chown -R arthur:arthur /home/arthur/repo
+
+      - name: setup-fedora.sh (perfil ${{ matrix.perfil }}, zsh, skills recomendadas)
+        run: |
+          sudo -u arthur -H env \
+            SF_PERFIL=${{ matrix.perfil }} SF_GIT_NOME='Teste CI' SF_GIT_EMAIL=ci@example.com \
+            SF_ZSH=s SF_DESKTOP=n SF_SKILLS=2 SF_SEM_UPGRADE=1 \
+            BS_LOCAL=/home/arthur/repo \
+            bash /home/arthur/repo/setup-fedora.sh
+
+      - name: Conferir os programas num shell novo
+        if: always()
+        run: |
+          sudo -u arthur -H bash -ic '
+            falta=0
+            progs="git gh code node npm pnpm bun deno uv python claude markitdown rg fd fzf zoxide bat eza lazygit delta oh-my-posh rtk google-chrome zsh kitty"
+            [ "${{ matrix.perfil }}" = "2" ] && progs="$progs go java dotnet docker cargo"
+            for c in $progs; do
+              if command -v "$c" >/dev/null 2>&1; then echo "ok    $c"; else echo "FALTA $c"; falta=1; fi
+            done
+            ext=$(code --list-extensions 2>/dev/null | wc -l)
+            echo "extensões do VS Code: $ext"
+            [ "$ext" -ge 12 ] || falta=1
+            n=$(find ~/.claude/skills -name SKILL.md 2>/dev/null | wc -l)
+            echo "skills instaladas: $n"
+            [ "$n" -gt 50 ] || falta=1
+            exit $falta'
+
+      - name: Log do setup
+        if: always()
+        run: tail -n 200 /home/arthur/setup-fedora-log.txt || true

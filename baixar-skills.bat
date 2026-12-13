@@ -56,6 +56,8 @@ $Categorias = [ordered]@{
 #   Requer = programas que a skill usa para funcionar (só avisa se faltar)
 #   Depois = passo extra depois de instalar
 #   Fonte  = de onde veio a indicação
+#   O baixar-skills.sh (Linux) tem uma cópia deste catálogo em shell: ao mudar um item
+#   aqui, mude lá também (o GitHub Actions roda .github/scripts/paridade.py e acusa).
 # ---------------------------------------------------------------------
 $Catalogo = @(
     # --- Base e produtividade ---
