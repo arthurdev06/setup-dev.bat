@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =====================================================================
 #  SETUP DE PROGRAMAÇÃO PARA FEDORA (feito para o Fedora 45 KDE Plasma)
-#  O irmão do setup-dev.bat: terminal bonito, Git, VS Code, Node.js,
+#  O irmão do setup-dev.bat: terminal bonito (Kitty), Git, VS Code, Node.js,
 #  Python, ferramentas de terminal, Claude Code, Claude Desktop e, no
 #  fim, o instalador de skills (baixar-skills.sh).
 #
@@ -269,7 +269,7 @@ else
 fi
 
 # ---------------------------------------------------------------------
-# 4. Terminal: Ghostty + fonte Nerd Font + tema Catppuccin
+# 4. Terminal: Kitty + fonte Nerd Font + tema Catppuccin
 # ---------------------------------------------------------------------
 titulo 'Fonte JetBrainsMono Nerd Font'
 FONTDIR="$HOME/.local/share/fonts/JetBrainsMonoNerd"
@@ -288,38 +288,108 @@ else
     rm -rf "$TMPF"
 fi
 
-titulo 'Terminal Ghostty (COPR scottames/ghostty)'
-if tem ghostty; then
-    ok 'Ghostty (já instalado)'
-elif sudo dnf copr enable -y scottames/ghostty && sudo dnf install -y ghostty; then
-    ok 'Ghostty'
-else
-    aviso 'Ghostty não instalou (o COPR pode não ter o Fedora '"$FEDORA_VER"' ainda). O Konsole fica configurado com o mesmo tema.'
-fi
+titulo 'Terminal Kitty'
+dnf_instalar 'Kitty' kitty
 SHELL_PREF="/bin/bash"
 sim "$USAR_ZSH" && tem zsh && SHELL_PREF="$(command -v zsh)"
-if tem ghostty; then
-    mkdir -p "$HOME/.config/ghostty"
-    if [ ! -f "$HOME/.config/ghostty/config" ]; then
-        cat > "$HOME/.config/ghostty/config" <<'EOF'
-# Criado pelo setup-fedora.sh — mude à vontade (Ctrl+Shift+, recarrega)
-theme = Catppuccin Mocha
-font-family = "JetBrainsMono Nerd Font"
-font-size = 12
-window-padding-x = 10
-window-padding-y = 8
-background-opacity = 0.96
-cursor-style = bar
-copy-on-select = clipboard
-shell-integration-features = cursor,sudo,title
+if tem kitty; then
+    KCONF="$HOME/.config/kitty"
+    mkdir -p "$KCONF"
+    if [ ! -f "$KCONF/kitty.conf" ]; then
+        # Tema oficial da Catppuccin (Mocha), o mesmo do Konsole, do VS Code e do Windows
+        cat > "$KCONF/current-theme.conf" <<'EOF'
+## name:     Catppuccin Kitty Mocha
+## author:   Catppuccin Org
+## license:  MIT
+## upstream: https://github.com/catppuccin/kitty/blob/main/themes/mocha.conf
+## blurb:    Soothing pastel theme for the high-spirited!
+# The basic colors
+foreground              #cdd6f4
+background              #1e1e2e
+selection_foreground    #1e1e2e
+selection_background    #f5e0dc
+# Cursor colors
+cursor                  #f5e0dc
+cursor_text_color       #1e1e2e
+# Scrollbar colors
+scrollbar_handle_color  #9399b2
+scrollbar_track_color   #45475a
+# URL color when hovering with mouse
+url_color               #f5e0dc
+# Kitty window border colors
+active_border_color     #b4befe
+inactive_border_color   #6c7086
+bell_border_color       #f9e2af
+# OS Window titlebar colors
+wayland_titlebar_color system
+macos_titlebar_color system
+# Tab bar colors
+active_tab_foreground   #11111b
+active_tab_background   #cba6f7
+inactive_tab_foreground #cdd6f4
+inactive_tab_background #181825
+tab_bar_background      #11111b
+# Colors for marks (marked text in the terminal)
+mark1_foreground #1e1e2e
+mark1_background #b4befe
+mark2_foreground #1e1e2e
+mark2_background #cba6f7
+mark3_foreground #1e1e2e
+mark3_background #74c7ec
+# The 16 terminal colors
+# black
+color0 #45475a
+color8 #585b70
+# red
+color1 #f38ba8
+color9 #f37799
+# green
+color2  #a6e3a1
+color10 #89d88b
+# yellow
+color3  #f9e2af
+color11 #ebd391
+# blue
+color4  #89b4fa
+color12 #74a8fc
+# magenta
+color5  #f5c2e7
+color13 #f2aede
+# cyan
+color6  #94e2d5
+color14 #6bd7ca
+# white
+color7  #a6adc8
+color15 #bac2de
 EOF
-        ok 'Ghostty configurado (tema Catppuccin Mocha + Nerd Font)'
+        cat > "$KCONF/kitty.conf" <<'EOF'
+# Criado pelo setup-fedora.sh — mude à vontade (Ctrl+Shift+F5 recarrega)
+include current-theme.conf
+
+font_family          JetBrainsMono Nerd Font
+font_size            12.0
+window_padding_width 8
+background_opacity   0.96
+cursor_shape         beam
+cursor_trail         3
+copy_on_select       clipboard
+strip_trailing_spaces smart
+enable_audio_bell    no
+confirm_os_window_close 0
+tab_bar_edge         top
+tab_bar_style        powerline
+tab_powerline_style  slanted
+shell_integration    enabled
+EOF
+        ok 'Kitty configurado (tema Catppuccin Mocha + Nerd Font)'
+    else
+        aviso 'O Kitty já tinha configuração; não mexi. Tema: kitty +kitten themes "Catppuccin-Mocha"'
     fi
-    # Ghostty como terminal padrão do KDE (atalho Ctrl+Alt+T e "Abrir terminal aqui")
+    # Kitty como terminal padrão do KDE (atalho Ctrl+Alt+T e "Abrir terminal aqui")
     if tem kwriteconfig6; then
-        kwriteconfig6 --file kdeglobals --group General --key TerminalApplication ghostty
-        kwriteconfig6 --file kdeglobals --group General --key TerminalService com.mitchellh.ghostty.desktop
-        ok 'Ghostty é o terminal padrão do KDE'
+        kwriteconfig6 --file kdeglobals --group General --key TerminalApplication kitty
+        kwriteconfig6 --file kdeglobals --group General --key TerminalService kitty.desktop
+        ok 'Kitty é o terminal padrão do KDE'
     fi
 fi
 
@@ -727,7 +797,7 @@ if [ "${#FALHAS[@]}" -gt 0 ]; then
 fi
 printf '\n\033[96mPRÓXIMOS PASSOS\033[0m\n'
 printf '  1. REINICIE o PC (shell novo, fonte, grupo do docker e atualizações do sistema).\n'
-printf '  2. Abra o Ghostty (ou o Konsole) e teste:  node -v   pnpm -v   python --version   claude --version\n'
+printf '  2. Abra o Kitty (ou o Konsole) e teste:  node -v   pnpm -v   python --version   claude --version\n'
 printf '  3. Conecte o GitHub:  gh auth login\n'
 printf '  4. Entre no Claude Code:  claude\n'
 sim "$DESKTOP" && printf '  5. Claude Desktop: menu do KDE > Claude (as skills de ~/.claude/skills valem na aba Code)\n'

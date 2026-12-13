@@ -47,7 +47,7 @@ jobs:
         run: |
           sudo -u arthur -H bash -ic '
             falta=0
-            progs="git gh code node npm pnpm bun deno uv python claude markitdown rg fd fzf zoxide bat eza lazygit delta oh-my-posh rtk google-chrome zsh"
+            progs="git gh code node npm pnpm bun deno uv python claude markitdown rg fd fzf zoxide bat eza lazygit delta oh-my-posh rtk google-chrome zsh kitty"
             [ "${{ matrix.perfil }}" = "2" ] && progs="$progs go java dotnet docker cargo"
             for c in $progs; do
               if command -v "$c" >/dev/null 2>&1; then echo "ok    $c"; else echo "FALTA $c"; falta=1; fi

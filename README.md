@@ -240,7 +240,7 @@ Pode rodar de novo quando quiser: o que já estiver instalado é pulado ou atual
 | Área | Ferramentas |
 | --- | --- |
 | Sistema | `dnf upgrade`, dnf com 10 downloads em paralelo, RPM Fusion (FFmpeg completo), ferramentas de compilação |
-| Terminal | Ghostty (COPR `scottames/ghostty`, vira o terminal padrão do KDE), Konsole com o mesmo tema, zsh com sugestões e cores, Oh My Posh, JetBrainsMono Nerd Font, tudo em Catppuccin Mocha |
+| Terminal | Kitty (vira o terminal padrão do KDE), Konsole com o mesmo tema, zsh com sugestões e cores, Oh My Posh, JetBrainsMono Nerd Font, tudo em Catppuccin Mocha |
 | Base | Git (com diffs coloridos pelo delta), GitHub CLI, VS Code (repositório oficial + 12 extensões), 7-Zip |
 | JavaScript/TS | Node.js LTS pelo fnm, pnpm, Bun, Deno |
 | Python | Python 3 do Fedora, uv, MarkItDown |
@@ -254,7 +254,7 @@ Pode rodar de novo quando quiser: o que já estiver instalado é pulado ou atual
 
 - `~/.bashrc` e `~/.zshrc`: PATH, Node pelo fnm, zoxide (`z`), fzf (Ctrl+R), Oh My Posh e os atalhos `ll`, `lt` e `lg`. Tudo fica entre as linhas `# >>> setup-fedora >>>` e `# <<< setup-fedora <<<`, e rodar de novo troca só esse trecho.
 - zsh como shell padrão (se você escolher).
-- Ghostty e Konsole com o tema e a fonte; VS Code com tema, ícones, fonte e formatar ao salvar (só se ainda não houver configurações).
+- Kitty e Konsole com o tema e a fonte; VS Code com tema, ícones, fonte e formatar ao salvar (só se ainda não houver configurações).
 - Git: nome, e-mail, branch padrão `main`.
 - uv: o do Fedora vem proibido de baixar outras versões do Python; o script libera em `~/.config/uv/uv.toml`, porque o MarkItDown e o SkillSpector pedem o 3.12/3.13.
 
