@@ -6,6 +6,8 @@ on:
   pull_request:
     paths:
       - 'setup-fedora.sh'
+      - 'setup-neovim.sh'
+      - 'nvim/**'
       - 'baixar-skills.sh'
       - 'baixar-skills.bat'
       - '.github/workflows/fedora.yml'
@@ -38,7 +40,7 @@ jobs:
         run: |
           sudo -u arthur -H env \
             SF_PERFIL=${{ matrix.perfil }} SF_GIT_NOME='Teste CI' SF_GIT_EMAIL=ci@example.com \
-            SF_ZSH=s SF_DESKTOP=n SF_SKILLS=2 SF_SEM_UPGRADE=1 \
+            SF_ZSH=s SF_DESKTOP=n SF_NEOVIM=s SF_SKILLS=2 SF_SEM_UPGRADE=1 \
             BS_LOCAL=/home/arthur/repo \
             bash /home/arthur/repo/setup-fedora.sh
 
@@ -47,7 +49,7 @@ jobs:
         run: |
           sudo -u arthur -H bash -ic '
             falta=0
-            progs="git gh code node npm pnpm bun deno uv python claude markitdown rg fd fzf zoxide bat eza lazygit delta oh-my-posh rtk google-chrome zsh kitty"
+            progs="git gh code node npm pnpm bun deno uv python claude markitdown rg fd fzf zoxide bat eza lazygit delta oh-my-posh rtk google-chrome zsh kitty nvim tree-sitter"
             [ "${{ matrix.perfil }}" = "2" ] && progs="$progs go java dotnet docker cargo"
             for c in $progs; do
               if command -v "$c" >/dev/null 2>&1; then echo "ok    $c"; else echo "FALTA $c"; falta=1; fi
@@ -58,6 +60,28 @@ jobs:
             n=$(find ~/.claude/skills -name SKILL.md 2>/dev/null | wc -l)
             echo "skills instaladas: $n"
             [ "$n" -gt 50 ] || falta=1
+            exit $falta'
+
+      - name: Conferir o Neovim (tema, árvore de arquivos, Ctrl+n, Claude Code)
+        if: always()
+        run: |
+          sudo -u arthur -H bash -ic '
+            falta=0
+            nvim --version | head -n1
+            saida=$(nvim --headless \
+              "+lua vim.api.nvim_exec_autocmds(\"User\", { pattern = \"VeryLazy\" })" \
+              "+lua io.write(\"TEMA=\" .. (vim.g.colors_name or \"nenhum\") .. \"\n\")" \
+              "+lua io.write(\"NEOTREE=\" .. vim.fn.exists(\":Neotree\") .. \"\n\")" \
+              "+lua io.write(\"CLAUDE=\" .. vim.fn.exists(\":ClaudeCode\") .. \"\n\")" \
+              "+lua io.write(\"CTRLN=\" .. vim.fn.maparg(\"<C-n>\", \"n\") .. \"\n\")" \
+              +qa 2>&1)
+            echo "$saida"
+            echo "$saida" | grep -q "TEMA=catppuccin-mocha" || { echo "FALTA tema catppuccin-mocha"; falta=1; }
+            echo "$saida" | grep -q "NEOTREE=2" || { echo "FALTA comando :Neotree"; falta=1; }
+            echo "$saida" | grep -q "CLAUDE=2" || { echo "FALTA comando :ClaudeCode"; falta=1; }
+            echo "$saida" | grep -q "CTRLN=.*Neotree" || { echo "FALTA atalho Ctrl+n"; falta=1; }
+            ls ~/.local/share/nvim/lazy | tr "\n" " "; echo
+            test -f ~/.config/nvim/.setup-dev || { echo "FALTA marca do setup"; falta=1; }
             exit $falta'
 
       - name: Log do setup
