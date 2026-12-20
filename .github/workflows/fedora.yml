@@ -71,17 +71,20 @@ jobs:
             saida=$(nvim --headless \
               "+lua vim.api.nvim_exec_autocmds(\"User\", { pattern = \"VeryLazy\" })" \
               "+lua io.write(\"TEMA=\" .. (vim.g.colors_name or \"nenhum\") .. \"\n\")" \
+              "+lua io.write(\"FUNDO=\" .. string.format(\"%06x\", vim.api.nvim_get_hl(0, { name = \"Normal\" }).bg or 0) .. \"\n\")" \
               "+lua io.write(\"NEOTREE=\" .. vim.fn.exists(\":Neotree\") .. \"\n\")" \
               "+lua io.write(\"CLAUDE=\" .. vim.fn.exists(\":ClaudeCode\") .. \"\n\")" \
               "+lua io.write(\"CTRLN=\" .. vim.fn.maparg(\"<C-n>\", \"n\") .. \"\n\")" \
               +qa 2>&1)
             echo "$saida"
-            echo "$saida" | grep -q "TEMA=catppuccin-mocha" || { echo "FALTA tema catppuccin-mocha"; falta=1; }
+            echo "$saida" | grep -q "TEMA=catppuccin" || { echo "FALTA tema catppuccin"; falta=1; }
+            echo "$saida" | grep -q "FUNDO=1e1e2e" || { echo "FALTA fundo do Mocha (#1e1e2e)"; falta=1; }
             echo "$saida" | grep -q "NEOTREE=2" || { echo "FALTA comando :Neotree"; falta=1; }
             echo "$saida" | grep -q "CLAUDE=2" || { echo "FALTA comando :ClaudeCode"; falta=1; }
             echo "$saida" | grep -q "CTRLN=.*Neotree" || { echo "FALTA atalho Ctrl+n"; falta=1; }
             ls ~/.local/share/nvim/lazy | tr "\n" " "; echo
             test -f ~/.config/nvim/.setup-dev || { echo "FALTA marca do setup"; falta=1; }
+            ls ~/.local/share/nvim/mason/bin 2>/dev/null | tr "\n" " "; echo
             exit $falta'
 
       - name: Log do setup

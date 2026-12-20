@@ -16,6 +16,7 @@ set -u
 REPO="arthurdev06/setup-dev.bat"
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || pwd)"
 CONF="$HOME/.config/nvim"
+LOG="$HOME/setup-neovim-log.txt"
 MARCA="$CONF/.setup-dev"
 QUANDO="$(date +%Y%m%d-%H%M%S)"
 FALHAS=0
@@ -32,7 +33,7 @@ if [ "$(id -u)" -eq 0 ]; then
 fi
 
 # Programas da pasta do usuário (Node pelo fnm, tree-sitter pelo npm...)
-for d in "$HOME/.local/bin" "$HOME/.local/share/fnm" "$HOME/.cargo/bin" "$HOME/go/bin"; do
+for d in "$HOME/.local/bin" "$HOME/.local/share/fnm" "$HOME/.local/share/fnm/aliases/default/bin" "$HOME/.cargo/bin" "$HOME/go/bin"; do
     case ":$PATH:" in *":$d:"*) ;; *) PATH="$d:$PATH" ;; esac
 done
 export PATH
@@ -125,19 +126,42 @@ ok 'Configuração copiada para ~/.config/nvim'
 # 3. Plugins
 # ---------------------------------------------------------------------
 titulo 'Baixando os plugins (na primeira vez demora uns minutos)'
-if timeout 1200 nvim --headless "+Lazy! sync" +qa; then
-    echo
+echo "   O andamento completo fica em $LOG"
+: > "$LOG"
+if timeout 1200 nvim --headless "+Lazy! sync" +qa >>"$LOG" 2>&1; then
     LAZY="$HOME/.local/share/nvim/lazy"
     for p in LazyVim catppuccin neo-tree.nvim claudecode.nvim; do
         [ -d "$LAZY/$p" ] || falha "plugin $p não baixou"
     done
     TEMA="$(nvim --headless "+lua io.write('TEMA=' .. (vim.g.colors_name or 'nenhum'))" +qa 2>&1 | grep -o 'TEMA=[A-Za-z_-]*' | tail -n1)"
     case "$TEMA" in
-        TEMA=catppuccin*) ok "Plugins instalados; tema: ${TEMA#TEMA=}" ;;
+        TEMA=catppuccin*) ok "Plugins instalados; tema: Catppuccin Mocha" ;;
         *) falha "O tema não carregou (${TEMA:-sem resposta}). Abra o nvim e rode :Lazy para ver o erro." ;;
     esac
 else
-    falha 'Os plugins não baixaram. Abra o nvim: ele tenta de novo sozinho.'
+    falha "Os plugins não baixaram (veja $LOG). Abra o nvim: ele tenta de novo sozinho."
+fi
+
+# Formatadores e linters (Prettier, markdownlint...) que o Mason baixa: espera terminar
+ESPERA="$TMP/esperar-mason.lua"
+cat > "$ESPERA" <<'LUA'
+local ok, reg = pcall(require, "mason-registry")
+if not ok then return end
+vim.wait(8000)
+vim.wait(900000, function()
+  local okp, pacotes = pcall(reg.get_all_packages)
+  if not okp then return true end
+  for _, p in ipairs(pacotes) do
+    if p:is_installing() then return false end
+  end
+  return true
+end, 2000)
+LUA
+echo '   Instalando formatadores e linters pelo Mason...'
+if timeout 1000 nvim --headless "+Lazy! load mason.nvim" "+luafile $ESPERA" +qa >>"$LOG" 2>&1; then
+    ok 'Mason pronto (os servidores de cada linguagem chegam quando você abrir o arquivo)'
+else
+    aviso 'O Mason não terminou agora; ele continua sozinho quando você abrir o nvim'
 fi
 
 # ---------------------------------------------------------------------
