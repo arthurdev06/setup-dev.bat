@@ -77,7 +77,7 @@ skill|plan|0|Allium|juxt/allium|skills/*|||||||Asimov #12
 skill|plan|0|BMAD Skills|aj-geddes/claude-code-bmad-skills|bmad-planning-orchestrator/skills/*|||||||Asimov #14
 npx|plan|0|GSD / Get Shit Done (comandos /gsd)||get-shit-done-cc||--claude --global|--claude --global --uninstall||||Asimov #08
 npx|plan|0|PAUL (comandos /paul)||paul-framework||--global|||||Asimov #13
-skill|code|0|Matt Pocock: Skills for Real Engineers (Grill Me, TDD, Code Review, Git Guardrails...)|mattpocock/skills|skills/engineering/*,skills/productivity/*,skills/misc/git-guardrails-claude-code,skills/misc/setup-pre-commit|||||||Asimov #04,05,17; @maxcarrau.ia
+skill|code|0|Matt Pocock: Skills for Real Engineers (Grill Me, TDD, Code Review, Git Guardrails...)|mattpocock/skills|skills/engineering/*,skills/productivity/*,skills/misc/git-guardrails-claude-code|||||||Asimov #04,05,17; @maxcarrau.ia
 skill|code|0|Security Audit da Cloudflare (caça falhas de segurança no seu código)|cloudflare/security-audit-skill|skills/security-audit||||node|||@maxcarrau.ia
 uvtool|code|0|SkillSpector da NVIDIA (programa que procura falhas de segurança em skills)|NVIDIA/SkillSpector|skillspector||--python 3.12|||||@99hud
 skill|code|0|Skill Inspector (o Claude usa o SkillSpector para revisar uma skill antes de instalar)|NVIDIA/SkillSpector|skills/skill-inspector|||||||@99hud

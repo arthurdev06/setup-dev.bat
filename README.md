@@ -252,11 +252,40 @@ Pode rodar de novo quando quiser: o que já estiver instalado é pulado ou atual
 
 ## O que ele configura
 
-- `~/.bashrc` e `~/.zshrc`: PATH, Node pelo fnm, zoxide (`z`), fzf (Ctrl+R), Oh My Posh e os atalhos `ll`, `lt` e `lg`. Tudo fica entre as linhas `# >>> setup-fedora >>>` e `# <<< setup-fedora <<<`, e rodar de novo troca só esse trecho.
+- `~/.bashrc` e `~/.zshrc`: PATH, Node pelo fnm, zoxide (`z`), fzf (Ctrl+R), Oh My Posh e os atalhos `ll`, `lt`, `lg` e `vim` (abre o Neovim). Tudo fica entre as linhas `# >>> setup-fedora >>>` e `# <<< setup-fedora <<<`, e rodar de novo troca só esse trecho.
 - zsh como shell padrão (se você escolher).
 - Kitty e Konsole com o tema e a fonte; VS Code com tema, ícones, fonte e formatar ao salvar (só se ainda não houver configurações).
 - Git: nome, e-mail, branch padrão `main`.
 - uv: o do Fedora vem proibido de baixar outras versões do Python; o script libera em `~/.config/uv/uv.toml`, porque o MarkItDown e o SkillSpector pedem o 3.12/3.13.
+
+## Neovim pronto (setup-neovim.sh)
+
+O `setup-fedora.sh` pergunta se você quer o Neovim e chama o `setup-neovim.sh`. Dá para rodar sozinho também:
+
+```bash
+./setup-neovim.sh
+```
+
+- **Base [LazyVim](https://www.lazyvim.org/)**: LSP, autocompletar, busca, Git e formatação já configurados.
+- **Tema Catppuccin Mocha**, o mesmo do Kitty, do KDE e do VS Code.
+- **Árvore de arquivos na lateral** (Neo-tree), com os arquivos ocultos aparecendo em cinza.
+- **Claude Code dentro do Neovim** (extra `claudecode`).
+- **Linguagens**: TypeScript/JavaScript, Tailwind, Python, JSON, Markdown, YAML, TOML, Docker e Git. Go, Rust, Java e .NET entram sozinhos se estiverem instalados (perfil Completo).
+- A configuração antiga vai para `~/.config/nvim.bak-<data>`. Os seus ajustes ficam em `~/.config/nvim/lua/plugins/meus.lua`, que o script nunca sobrescreve.
+
+| Atalho | O que faz |
+| --- | --- |
+| `Ctrl+n` ou `Espaço e` | abre e fecha a árvore de arquivos na lateral |
+| `Ctrl+p` ou `Espaço Espaço` | acha arquivo pelo nome |
+| `Espaço /` | procura texto no projeto |
+| `Espaço a c` | abre o Claude Code ao lado (`Espaço a s` manda a seleção) |
+| `Espaço g g` | lazygit |
+| `Ctrl+s` | salva |
+| `Shift+h` / `Shift+l` | aba anterior / próxima |
+| `g d` / `K` | vai para a definição / mostra a documentação |
+| `Espaço c a` | ações de código (corrigir, importar...) |
+
+`Espaço` é a tecla líder: aperte e espere para ver o menu com todos os atalhos. Na árvore: `a` cria arquivo (termine com `/` para criar pasta), `d` apaga, `r` renomeia, `H` mostra ou esconde os ocultos e `?` mostra os atalhos dela.
 
 ## Claude Desktop no Fedora
 

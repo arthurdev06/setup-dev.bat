@@ -12,7 +12,7 @@
 #
 #  Sem perguntas (para testes): defina antes as variáveis
 #    SF_PERFIL=1|2  SF_GIT_NOME  SF_GIT_EMAIL  SF_ZSH=s|n
-#    SF_DESKTOP=s|n  SF_COWORK=s|n  SF_SKILLS=0..3  SF_CATEGORIAS=1,5
+#    SF_DESKTOP=s|n  SF_COWORK=s|n  SF_NEOVIM=s|n  SF_SKILLS=0..3  SF_CATEGORIAS=1,5
 #    SF_SEM_UPGRADE=1 (pula o dnf upgrade)
 # =====================================================================
 set -u
@@ -143,6 +143,9 @@ COWORK=n
 if sim "$DESKTOP"; then
     COWORK="$(perguntar SF_COWORK 'Preparar também o Cowork (máquina virtual, ~12 GB, precisa de virtualização ligada)? s/n' n)"
 fi
+
+printf '\n'
+NEOVIM="$(perguntar SF_NEOVIM 'Instalar o Neovim pronto (LazyVim + Catppuccin + árvore de arquivos)? s/n' s)"
 
 printf '\nSkills do Claude Code (o mesmo catálogo do baixar-skills.bat):\n'
 printf '  [1] TUDO   [2] RECOMENDADO (sem as de nicho)   [3] ESCOLHER CATEGORIAS   [0] AGORA NÃO\n'
@@ -699,7 +702,8 @@ else
     alias ll="ls -lah"
 fi
 command -v bat >/dev/null 2>&1 && alias cat="bat --paging=never"
-command -v lazygit >/dev/null 2>&1 && alias lg="lazygit"'
+command -v lazygit >/dev/null 2>&1 && alias lg="lazygit"
+command -v nvim >/dev/null 2>&1 && alias vim="nvim"'
 
 bloco_em "$HOME/.bashrc" "$COMUM
 command -v fnm >/dev/null 2>&1 && eval \"\$(fnm env --use-on-cd --shell bash)\"
@@ -732,6 +736,23 @@ if sim "$USAR_ZSH" && tem zsh; then
     else
         falha 'Trocar o shell para zsh (rode: sudo usermod -s $(which zsh) $USER)'
     fi
+fi
+
+# ---------------------------------------------------------------------
+# 11b. Neovim (LazyVim + Catppuccin), pelo setup-neovim.sh
+# ---------------------------------------------------------------------
+if sim "$NEOVIM"; then
+    titulo 'Neovim pronto (setup-neovim.sh)'
+    SN="$AQUI/setup-neovim.sh"; APAGAR_SN=""
+    if [ ! -f "$SN" ]; then
+        SN="$(mktemp)"; APAGAR_SN="$SN"
+        curlx -fsSL "$REPO_RAW/setup-neovim.sh" -o "$SN" || { falha 'Não consegui baixar o setup-neovim.sh'; SN=""; }
+    fi
+    if [ -n "$SN" ]; then
+        if bash "$SN"; then ok 'Neovim com LazyVim, Catppuccin e árvore de arquivos (Ctrl+n)'
+        else falha 'Neovim: o setup-neovim.sh teve problemas (veja acima; rode ./setup-neovim.sh de novo)'; fi
+    fi
+    [ -n "$APAGAR_SN" ] && rm -f "$APAGAR_SN"
 fi
 
 # ---------------------------------------------------------------------
@@ -800,6 +821,7 @@ printf '  1. REINICIE o PC (shell novo, fonte, grupo do docker e atualizações 
 printf '  2. Abra o Kitty (ou o Konsole) e teste:  node -v   pnpm -v   python --version   claude --version\n'
 printf '  3. Conecte o GitHub:  gh auth login\n'
 printf '  4. Entre no Claude Code:  claude\n'
+sim "$NEOVIM" && printf '  -  Neovim: nvim (Espaço mostra os atalhos; Ctrl+n abre a árvore de arquivos)\n'
 sim "$DESKTOP" && printf '  5. Claude Desktop: menu do KDE > Claude (as skills de ~/.claude/skills valem na aba Code)\n'
 printf '\nLog completo: %s\n' "$LOG"
 

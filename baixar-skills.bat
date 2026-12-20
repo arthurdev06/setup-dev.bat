@@ -80,7 +80,7 @@ $Catalogo = @(
     @{ Nome='PAUL (comandos /paul)'; Cat='plan'; Tipo='npx'; Pacote='paul-framework'; Args=@('--global'); Fonte='Asimov #13' }
 
     # --- Código, testes e segurança ---
-    @{ Nome='Matt Pocock: Skills for Real Engineers (Grill Me, TDD, Code Review, Git Guardrails...)'; Cat='code'; Tipo='skill'; Repo='mattpocock/skills'; Inc=@('skills/engineering/*', 'skills/productivity/*', 'skills/misc/git-guardrails-claude-code', 'skills/misc/setup-pre-commit'); Fonte='Asimov #04,05,17; @maxcarrau.ia' }
+    @{ Nome='Matt Pocock: Skills for Real Engineers (Grill Me, TDD, Code Review, Git Guardrails...)'; Cat='code'; Tipo='skill'; Repo='mattpocock/skills'; Inc=@('skills/engineering/*', 'skills/productivity/*', 'skills/misc/git-guardrails-claude-code'); Fonte='Asimov #04,05,17; @maxcarrau.ia' }
     @{ Nome='Security Audit da Cloudflare (caça falhas de segurança no seu código)'; Cat='code'; Tipo='skill'; Repo='cloudflare/security-audit-skill'; Inc=@('skills/security-audit'); Requer=@('node'); Fonte='@maxcarrau.ia' }
     @{ Nome='SkillSpector da NVIDIA (programa que procura falhas de segurança em skills)'; Cat='code'; Tipo='uvtool'; Pacote='skillspector'; Comando='skillspector'; Args=@('--python', '3.12'); Repo='NVIDIA/SkillSpector'; Fonte='@99hud' }
     @{ Nome='Skill Inspector (o Claude usa o SkillSpector para revisar uma skill antes de instalar)'; Cat='code'; Tipo='skill'; Repo='NVIDIA/SkillSpector'; Inc=@('skills/skill-inspector'); Fonte='@99hud' }
