@@ -6,7 +6,7 @@ Um único arquivo `.bat` que monta um ambiente de programação completo num Win
 
 1. Baixe o `setup-dev.bat`.
 2. Dê **duplo clique** nele. **Não** use "Executar como administrador".
-3. Responda às 3 perguntas do começo: o pacote, seu nome e seu e-mail para o Git.
+3. Escolha o pacote, informe nome e e-mail para o Git e decida se quer o Neovim.
 4. Clique **Sim** quando o Windows pedir permissão.
 5. No fim, abra o **Terminal** pelo menu Iniciar.
 
@@ -213,6 +213,20 @@ Defina `BS_MODO` (1 a 6) antes de rodar. No modo 3, `BS_CATEGORIAS` recebe os n�
 
 ---
 
+# setup-mx.sh
+
+No MX Linux, abra o terminal como usuário comum e rode na pasta do repositório:
+
+```bash
+bash setup-mx.sh
+```
+
+O perfil **Essencial** usa APT, instala Kitty, Git, VS Code, Node pelo fnm, Python, uv e Claude Code. O **Completo** acrescenta Go, o JDK padrão do MX, .NET 10, Rust e Docker. O script usa SysVinit ou systemd para iniciar o Docker e adiciona seu usuário ao grupo docker, que dá privilégios equivalentes aos de root.
+
+Você pode escolher zsh, Neovim e as categorias de skills. Claude Desktop e Cowork ficam exclusivos do setup Fedora entre os dois Linux. LazyGit, delta e fastfetch dependem dos pacotes disponíveis. Se o Neovim faltar ou for antigo, o instalador usa o binário oficial para x86_64 ou ARM64 em `~/.local/opt`.
+
+Para pular a atualização geral e a instalação de skills, use `SF_SEM_UPGRADE=1 SF_SKILLS=0 bash setup-mx.sh`. O log fica em `~/setup-mx-log.txt`.
+
 # setup-fedora.sh
 
 O irmão do `setup-dev.bat` para o **Fedora 45 KDE Plasma**: monta o mesmo ambiente de programação, com o mesmo tema, e no fim roda o instalador de skills.
@@ -258,20 +272,16 @@ Pode rodar de novo quando quiser: o que já estiver instalado é pulado ou atual
 - Git: nome, e-mail, branch padrão `main`.
 - uv: o do Fedora vem proibido de baixar outras versões do Python; o script libera em `~/.config/uv/uv.toml`, porque o MarkItDown e o SkillSpector pedem o 3.12/3.13.
 
-## Neovim pronto (setup-neovim.sh)
+## Neovim nos três sistemas
 
-O `setup-fedora.sh` pergunta se você quer o Neovim e chama o `setup-neovim.sh`. Dá para rodar sozinho também:
-
-```bash
-./setup-neovim.sh
-```
+Escolha a opção Neovim no `setup-dev.bat` (Windows), `setup-fedora.sh` ou `setup-mx.sh`. No Linux, `SF_NEOVIM=n` pula a etapa. Os três usam a pasta `nvim/` e verificam os plugins e o tema após sincronizar. No Windows, a configuração fica em `%LOCALAPPDATA%\nvim`. No Linux, o log do editor fica em `~/setup-neovim-log.txt`.
 
 - **Base [LazyVim](https://www.lazyvim.org/)**: LSP, autocompletar, busca, Git e formatação já configurados.
 - **Tema Catppuccin Mocha**, o mesmo do Kitty, do KDE e do VS Code.
 - **Árvore de arquivos na lateral** (Neo-tree), com os arquivos ocultos aparecendo em cinza.
 - **Claude Code dentro do Neovim** (extra `claudecode`).
 - **Linguagens**: TypeScript/JavaScript, Tailwind, Python, JSON, Markdown, YAML, TOML, Docker e Git. Go, Rust, Java e .NET entram sozinhos se estiverem instalados (perfil Completo).
-- A configuração antiga vai para `~/.config/nvim.bak-<data>`. Os seus ajustes ficam em `~/.config/nvim/lua/plugins/meus.lua`, que o script nunca sobrescreve.
+- Antes da troca, o setup guarda a pasta anterior ao lado da original com o sufixo `.bak-<data>`. No Linux, o caminho padrão é `~/.config/nvim`. Guarde seus ajustes em `lua/plugins/meus.lua` dentro dessa pasta. As reinstalações reconhecem a marca `.setup-dev` e preservam esse arquivo.
 
 | Atalho | O que faz |
 | --- | --- |

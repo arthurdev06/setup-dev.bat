@@ -104,6 +104,8 @@ Write-Host 'Configuração do Git (aparece como autor dos seus commits). Pode de
 $gitNome = (Read-Host 'Seu nome (ex.: Arthur Rocha)').Trim()
 $gitEmail = (Read-Host 'Seu e-mail (de preferência o mesmo do GitHub)').Trim()
 
+$usarNeovim = (Read-Host 'Instalar Neovim com LazyVim e Catppuccin? [S/n]') -notmatch '^\s*n'
+
 try { Start-Transcript -Path $LogFile -Append | Out-Null } catch { }
 
 # PowerShell bloqueia scripts por padrao, o que quebra npm/pnpm no terminal.
@@ -392,6 +394,68 @@ if (Tem 'code') {
     }
 } else {
     [void]$global:Avisos.Add('Comando "code" não encontrado agora; abra o VS Code e instale o tema Catppuccin pela aba Extensões.')
+}
+
+function Configurar-Neovim {
+    $ErrorActionPreference = 'Stop'
+    $origem = Join-Path (Split-Path -Parent $env:SETUP_FILE) 'nvim'
+    $destino = Join-Path $env:LOCALAPPDATA 'nvim'
+    $tmp = Join-Path $env:LOCALAPPDATA ("setup-nvim-" + [guid]::NewGuid())
+    $novo = Join-Path $tmp 'novo'
+    $sufixo = Get-Date -Format '.bak-yyyyMMdd-HHmmss-fff'
+    New-Item -ItemType Directory -Path $tmp | Out-Null
+    try {
+        if (!(Test-Path -LiteralPath "$origem\init.lua")) {
+            Invoke-WebRequest -UseBasicParsing 'https://codeload.github.com/arthurdev06/setup-dev.bat/zip/refs/heads/main' -OutFile "$tmp\repo.zip"
+            Expand-Archive -LiteralPath "$tmp\repo.zip" -DestinationPath $tmp
+            $origem = "$tmp\setup-dev.bat-main\nvim"
+        }
+        if (!(Test-Path -LiteralPath "$origem\init.lua")) { throw 'Configuração nvim ausente' }
+        Copy-Item -LiteralPath $origem -Destination $novo -Recurse -Force
+        [IO.File]::WriteAllText((Join-Path $novo '.setup-dev'), 'setup-dev.bat')
+        if (Test-Path -LiteralPath $destino) {
+            if (Test-Path -LiteralPath "$destino\.setup-dev") {
+                $meus = 'lua\plugins\meus.lua'
+                if (Test-Path -LiteralPath "$destino\$meus") {
+                    Copy-Item -LiteralPath "$destino\$meus" -Destination "$novo\$meus" -Force
+                }
+            } elseif (Test-Path -LiteralPath "$destino-data") {
+                Move-Item -LiteralPath "$destino-data" -Destination "$destino-data$sufixo"
+            }
+            Move-Item -LiteralPath $destino -Destination "$destino$sufixo"
+            Write-Host "Backup: $destino$sufixo"
+        }
+        try { Move-Item -LiteralPath $novo -Destination $destino }
+        catch {
+            if (Test-Path -LiteralPath "$destino$sufixo") {
+                Move-Item -LiteralPath "$destino$sufixo" -Destination $destino
+            }
+            throw
+        }
+    } finally {
+        Remove-Item -LiteralPath $tmp -Recurse -Force
+    }
+}
+
+if ($usarNeovim) {
+    Titulo 'Neovim + LazyVim'
+    Instalar 'Neovim.Neovim' 'Neovim'
+    Instalar 'Zig.Zig' 'Zig (compilador para Tree-sitter)'
+    Atualizar-Path
+    try {
+        if (!(Tem 'tree-sitter')) {
+            npm.cmd install -g tree-sitter-cli
+            if ($LASTEXITCODE) { throw 'Falha ao instalar tree-sitter-cli' }
+        }
+        nvim --clean --headless "+lua if vim.fn.has('nvim-0.11.2') == 0 then vim.cmd('cquit') end" +qa
+        if ($LASTEXITCODE) { throw 'É necessário Neovim 0.11.2 ou superior' }
+        Configurar-Neovim
+        nvim --headless '+Lazy! sync' '+Lazy! load mason.nvim' "+lua dofile(vim.fn.stdpath('config') .. '/verificar.lua')" +qa
+        if ($LASTEXITCODE) { throw 'Confira os plugins e o Mason' }
+        [void]$global:Ok.Add('LazyVim e Catppuccin (nvim, Ctrl+n abre a árvore)')
+    } catch {
+        [void]$global:Falhas.Add("Neovim: $_")
+    }
 }
 
 # ---------------------------------------------------------------------

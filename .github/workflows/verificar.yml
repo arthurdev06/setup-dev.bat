@@ -40,6 +40,10 @@ jobs:
           }
           exit $erros
 
+      - name: Backup e reinstalação do Neovim
+        shell: powershell
+        run: ./tests/windows.ps1
+
       - name: Cabeçalho das skills deste repositório
         shell: powershell
         run: |
@@ -72,8 +76,9 @@ jobs:
 
       - name: Sintaxe dos .sh (bash -n e ShellCheck)
         run: |
-          for f in *.sh; do bash -n "$f" && echo "$f: ok"; done
-          shellcheck -S warning *.sh
+          for f in *.sh lib/*.sh tests/*.sh; do bash -n "$f" && echo "$f: ok"; done
+          shellcheck -x -S warning *.sh lib/*.sh tests/*.sh
+          bash tests/linux.sh
 
       - name: Catálogo do .sh igual ao do .bat
         run: python3 .github/scripts/paridade.py

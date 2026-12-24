@@ -6,7 +6,7 @@ on:
   pull_request:
     paths:
       - 'setup-fedora.sh'
-      - 'setup-neovim.sh'
+      - 'lib/**'
       - 'nvim/**'
       - 'baixar-skills.sh'
       - 'baixar-skills.bat'
